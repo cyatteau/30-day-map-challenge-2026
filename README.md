@@ -22,7 +22,7 @@ Each HTML file contains the complete application as of that day, including all p
 | 24 | Network: The Network Effect | [HTML](./day24.html)|
 | 25 | Draw It From Memory | [HTML](./day25.html)|
 | 26 | Water: The Disappearing Sea | [HTML](./day26.html)|
-| 27 | Coming soon | |
+| 27 | New Tool: The Billion People Challenge | [HTML](./day27.html) |
 | 28 | Coming soon | |
 | 29 | Coming soon | |
 | 30 | Coming soon | |
