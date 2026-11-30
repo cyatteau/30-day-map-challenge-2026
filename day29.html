@@ -1,0 +1,1468 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#f5f3e9" />
+    <title>Soundings | Day 29 · Raster</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --paper: #f7f5eb;
+        --ink: #142e2e;
+        --muted: #52645d;
+        --line: #c6ccbc;
+        --water: #194e56;
+        --orange: #a13c24;
+        --mono: "IBM Plex Mono", "Consolas", monospace;
+        --sans: "Source Sans 3", "Segoe UI", Arial, sans-serif;
+        --serif: "Instrument Serif", Georgia, serif;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+      }
+      body {
+        height: 100vh;
+        height: 100dvh;
+        display: grid;
+        grid-template-rows: auto minmax(0, 1fr);
+        color: var(--ink);
+        background: var(--paper);
+        font-family: var(--sans);
+      }
+      button,
+      a {
+        touch-action: manipulation;
+      }
+      button {
+        font: inherit;
+        color: inherit;
+        cursor: pointer;
+      }
+      button:focus-visible,
+      a:focus-visible,
+      [tabindex]:focus-visible {
+        outline: 3px solid #cd542c;
+        outline-offset: 3px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      header {
+        min-height: 57px;
+        border-bottom: 1px solid var(--line);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 8px clamp(14px, 3vw, 54px);
+        gap: 12px;
+      }
+      .brand,
+      .tools,
+      .maphead,
+      .scale-foot,
+      .switch,
+      .readline,
+      .plotfoot,
+      .dialoghead {
+        display: flex;
+        align-items: center;
+      }
+      .brand {
+        gap: 11px;
+        font: italic 21px var(--serif);
+        white-space: nowrap;
+      }
+      .logo {
+        width: 23px;
+        height: 23px;
+        display: grid;
+        grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+        gap: 2px;
+        transform: rotate(-1deg);
+      }
+      .logo i {
+        background: #246465;
+      }
+      .logo i:nth-child(3n) {
+        background: #9db5a2;
+      }
+      .logo i:first-child,
+      .logo i:nth-child(2) {
+        background: #c48b59;
+      }
+      .logo i:nth-child(7) {
+        background: #193f4b;
+      }
+      .tools {
+        gap: 16px;
+      }
+      .plain,
+      .switch button {
+        border: 0;
+        background: none;
+      }
+      .plain {
+        padding: 6px 0;
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .plain:hover,
+      .link:hover {
+        text-decoration: underline;
+      }
+      .explore {
+        border: 1px solid #81958a;
+        background: transparent;
+        border-radius: 4px;
+        padding: 7px 12px;
+        font: 600 13px var(--sans);
+      }
+      .explore:hover {
+        background: #e2e8da;
+      }
+      main {
+        display: grid;
+        grid-template-columns: minmax(0, 1.55fr) minmax(280px, 0.83fr);
+        width: 100%;
+        max-width: 1660px;
+        min-height: 0;
+        margin: 0 auto;
+        padding: clamp(12px, 2.3vh, 28px) clamp(16px, 3vw, 54px);
+        gap: clamp(22px, 4vw, 84px);
+      }
+      .map-panel {
+        min-height: 0;
+        min-width: 0;
+        display: grid;
+        grid-template-rows: auto minmax(0, 1fr) auto;
+        align-self: stretch;
+      }
+      .maphead,
+      .scale-foot {
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .maphead {
+        padding: 0 0 12px;
+        align-items: baseline;
+      }
+      .maphead strong {
+        font: 500 clamp(18px, 1.5vw, 25px) var(--serif);
+      }
+      .small,
+      .micro,
+      .phase,
+      .coord,
+      .legend-ticks,
+      .score,
+      .axis,
+      .profile-meta {
+        font-family: var(--mono);
+      }
+      .small,
+      .phase,
+      .axis {
+        font-size: 10px;
+        letter-spacing: 0.11em;
+        text-transform: uppercase;
+      }
+      .frame {
+        min-height: 0;
+        display: grid;
+        place-items: center;
+        container-type: size;
+        border: 1px solid #a7b5a5;
+        border-radius: 3px;
+        background-color: #e5eadc;
+        background-image:
+          linear-gradient(#93a59126 1px, transparent 1px),
+          linear-gradient(90deg, #93a59126 1px, transparent 1px);
+        background-size: 24px 24px;
+        overflow: hidden;
+        position: relative;
+      }
+      .board {
+        width: min(100cqw, 131.867cqh);
+        aspect-ratio: 120/91;
+        position: relative;
+        isolation: isolate;
+        cursor: crosshair;
+        user-select: none;
+        touch-action: manipulation;
+        outline-offset: -4px !important;
+      }
+      .board canvas,
+      .cartography,
+      .atlas-labels {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+      }
+      .atlas-labels {
+        container-type: inline-size;
+      }
+      .place {
+        position: absolute;
+        transform: translate(-50%, -50%) rotate(var(--angle, 0deg));
+        white-space: nowrap;
+        font: italic 4.3cqw var(--serif);
+        letter-spacing: 0.03em;
+        color: #243b2e;
+        text-shadow:
+          0 0 3px #fff7cf,
+          0 0 7px #f4efd2;
+      }
+      .place.sea {
+        color: #e8f2dc;
+        text-shadow: 0 1px 3px #0c3c45;
+        font-size: 3.8cqw;
+      }
+      .place.channel {
+        font-size: 2.9cqw;
+        color: #193f43;
+        text-shadow: 0 0 4px #e6eed2;
+      }
+      .city {
+        position: absolute;
+        font: 600 clamp(8px, 1.85cqw, 14px) var(--sans);
+        transform: translate(-4px, -50%);
+        white-space: nowrap;
+        text-shadow:
+          0 0 3px ivory,
+          0 0 6px ivory;
+      }
+      .city:before {
+        content: "";
+        display: inline-block;
+        width: 5px;
+        height: 5px;
+        border: 1px solid #eef0ce;
+        background: #22392d;
+        border-radius: 50%;
+        margin-right: 3px;
+        vertical-align: middle;
+      }
+      .north {
+        position: absolute;
+        right: 2.4%;
+        top: 2%;
+        display: grid;
+        place-items: center;
+        color: #18362e;
+        font: 600 11px var(--mono);
+        text-shadow: 0 0 4px ivory;
+        pointer-events: none;
+      }
+      .north:after {
+        content: "";
+        width: 0;
+        height: 0;
+        border: 4px solid transparent;
+        border-bottom: 14px solid #18362e;
+        margin-top: -3px;
+      }
+      .pin {
+        position: absolute;
+        transform: translate(-50%, -50%);
+        width: 18px;
+        height: 18px;
+        border: 3px solid white;
+        outline: 2px solid #8f311d;
+        border-radius: 50%;
+        background: #b24727;
+        box-shadow: 0 1px 4px #0009;
+        pointer-events: none;
+      }
+      .pin:after {
+        content: "";
+        position: absolute;
+        inset: 4px;
+        background: white;
+        border-radius: 50%;
+      }
+      .scale-foot {
+        padding-top: 10px;
+        gap: 13px;
+      }
+      .legend {
+        flex: 1;
+        max-width: 430px;
+      }
+      .legend-bar {
+        position: relative;
+        height: 8px;
+        border: 1px solid #334c3e35;
+        border-radius: 1px;
+      }
+      .legend-bar:after {
+        content: "";
+        position: absolute;
+        left: var(--target, 50%);
+        bottom: calc(100% + 1px);
+        width: 0;
+        height: 0;
+        border: 3px solid transparent;
+        border-top: 5px solid var(--ink);
+        transform: translate(-50%, 3px);
+      }
+      .legend-ticks {
+        display: flex;
+        justify-content: space-between;
+        font-size: clamp(9px, 0.85vw, 12px);
+        color: var(--muted);
+        margin-top: 4px;
+      }
+      .switch {
+        flex: none;
+        border: 1px solid #adb9a8;
+        border-radius: 4px;
+        padding: 2px;
+      }
+      .switch button {
+        font: 600 12px var(--sans);
+        padding: 5px 8px;
+        border-radius: 2px;
+      }
+      .switch button[aria-pressed="true"] {
+        background: var(--ink);
+        color: #fff;
+      }
+      aside {
+        align-self: center;
+        min-width: 0;
+        min-height: 0;
+        max-height: 100%;
+        overflow: auto;
+        scrollbar-width: thin;
+        padding: 3px 3px 3px 0;
+        display: flex;
+        flex-direction: column;
+        gap: clamp(12px, 2.5vh, 26px);
+      }
+      .phase {
+        color: var(--orange);
+        font-weight: 700;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font: 500 clamp(54px, 5.7vw, 91px)/1 var(--serif);
+        letter-spacing: -0.063em;
+        margin: 6px 0 8px;
+      }
+      .intro,
+      .direction {
+        font-size: clamp(14px, 1.2vw, 18px);
+        line-height: 1.4;
+        color: #445951;
+      }
+      .round {
+        border-top: 1px solid var(--line);
+        padding-top: clamp(10px, 1.9vh, 24px);
+      }
+      .readline,
+      .plotfoot,
+      .dialoghead {
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .score {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .target {
+        font: 500 clamp(33px, 3.15vw, 52px)/1.04 var(--serif);
+        margin: 10px 0 4px;
+        letter-spacing: -0.035em;
+      }
+      .target-chip {
+        display: inline-block;
+        background: var(--target-color);
+        width: 0.42em;
+        height: 0.42em;
+        border-radius: 50%;
+        margin-right: 0.19em;
+        vertical-align: 0.12em;
+        border: 1px solid #1b3a3e66;
+      }
+      .target-unit {
+        font-size: 0.65em;
+        color: var(--muted);
+        white-space: nowrap;
+      }
+      .direction {
+        min-height: 2.7em;
+      }
+      .actionrow {
+        display: grid;
+        gap: 8px;
+        margin-top: 10px;
+      }
+      .primary {
+        min-height: 44px;
+        width: 100%;
+        border: 1px solid var(--ink);
+        border-radius: 3px;
+        background: var(--ink);
+        color: #fff;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 8px 14px;
+        font-weight: 650;
+      }
+      .primary:disabled {
+        background: #e1e5d7;
+        color: #51645a;
+        border-color: #aebaa7;
+        cursor: default;
+      }
+      .primary:enabled:hover {
+        background: #27524b;
+      }
+      .profile {
+        border: 1px solid var(--line);
+        border-radius: 3px;
+        background: #f0f0e4;
+        padding: 11px 12px 6px;
+      }
+      .profile h3 {
+        font: 500 16px var(--serif);
+      }
+      .profile-meta {
+        font-size: 10px;
+        color: var(--muted);
+      }
+      #profile {
+        width: 100%;
+        height: clamp(31px, 6.8vh, 72px);
+        display: block;
+        margin: 4px 0 1px;
+      }
+      .profile .plotfoot:last-child {
+        font-size: 10px;
+        color: var(--muted);
+        font-family: var(--mono);
+      }
+      dialog {
+        border: 1px solid #7c9284;
+        background: var(--paper);
+        color: var(--ink);
+        border-radius: 6px;
+        max-width: min(520px, calc(100vw - 24px));
+        max-height: 90dvh;
+        padding: 22px;
+        box-shadow: 0 18px 80px #142d2933;
+      }
+      dialog::backdrop {
+        background: #152c2bbd;
+      }
+      dialog h2 {
+        font: 500 34px var(--serif);
+        letter-spacing: -0.035em;
+      }
+      dialog p {
+        margin: 12px 0;
+        font-size: 15px;
+        line-height: 1.45;
+      }
+      dialog a {
+        color: #17575e;
+      }
+      .close {
+        border: 1px solid #9caf9e;
+        border-radius: 4px;
+        background: transparent;
+        padding: 6px 12px;
+      }
+      #atlas {
+        width: min(900px, 94vw);
+        max-width: 94vw;
+      }
+      #maphost {
+        position: relative;
+        height: min(59dvh, 580px);
+        background: #dfe9df;
+        border: 1px solid var(--line);
+        margin-top: 12px;
+      }
+      #maphost arcgis-map {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      #mapstatus {
+        margin: 8px 0 0;
+        min-height: 1.5em;
+      }
+      .sr {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+      @media (min-width: 851px) and (max-height: 590px) {
+        header {
+          min-height: 40px;
+          padding-block: 4px;
+        }
+        main {
+          padding-block: 8px;
+        }
+        aside {
+          gap: 8px;
+        }
+        h1 {
+          font-size: 42px;
+          margin: 2px 0;
+        }
+        .intro,
+        .direction {
+          font-size: 13px;
+        }
+        .target {
+          margin-top: 5px;
+        }
+        .profile {
+          padding: 5px 8px;
+        }
+        .round {
+          padding-top: 6px;
+        }
+      }
+      @media (max-width: 850px) and (min-height: 551px) {
+        header {
+          min-height: 44px;
+          padding-block: 4px;
+        }
+        .brand {
+          font-size: 18px;
+        }
+        .tools {
+          gap: 12px;
+        }
+        main {
+          grid-template-columns: 1fr;
+          grid-template-rows: minmax(0, 1fr) auto;
+          gap: 10px;
+          padding: 10px clamp(12px, 3vw, 24px);
+        }
+        .maphead {
+          padding-bottom: 5px;
+        }
+        .maphead strong {
+          font-size: 18px;
+        }
+        .scale-foot {
+          padding-top: 5px;
+        }
+        aside {
+          display: grid;
+          grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+          align-items: start;
+          gap: 9px 20px;
+          overflow: visible;
+          padding: 2px 0;
+        }
+        h1 {
+          font-size: 44px;
+          margin: 2px 0 5px;
+        }
+        .intro,
+        .direction {
+          font-size: 13px;
+        }
+        .target {
+          font-size: 36px;
+          margin: 4px 0;
+        }
+        .round {
+          border: 0;
+          padding: 0;
+          grid-column: 2;
+          grid-row: 1/3;
+        }
+        .profile {
+          padding: 5px 7px;
+        }
+        #profile {
+          height: 27px;
+        }
+        .profile h3 {
+          font-size: 14px;
+        }
+        .actionrow {
+          margin: 4px 0 0;
+        }
+        .primary {
+          min-height: 37px;
+        }
+        .small,
+        .phase {
+          font-size: 9px;
+        }
+      }
+      @media (max-width: 550px) and (min-height: 551px) {
+        header {
+          padding: 5px 12px;
+        }
+        .logo {
+          width: 19px;
+          height: 19px;
+        }
+        .brand {
+          gap: 6px;
+          font-size: 16px;
+        }
+        .tools {
+          gap: 9px;
+        }
+        .explore,
+        .plain {
+          font-size: 12px;
+        }
+        .explore {
+          padding: 6px 8px;
+        }
+        main {
+          padding: 8px 12px 10px;
+          gap: 8px;
+        }
+        .maphead .small {
+          font-size: 8px;
+        }
+        aside {
+          display: block;
+        }
+        .hero {
+          display: flex;
+          align-items: baseline;
+          gap: 10px;
+        }
+        .hero .phase {
+          order: 2;
+        }
+        .hero .intro {
+          display: none;
+        }
+        h1 {
+          font-size: 34px;
+          margin: 0;
+        }
+        .round {
+          border-top: 1px solid var(--line);
+          margin-top: 4px;
+          padding-top: 6px;
+        }
+        .target {
+          font-size: 31px;
+        }
+        .direction {
+          min-height: 0;
+        }
+        .primary {
+          min-height: 36px;
+        }
+        .profile {
+          display: none;
+        }
+        .score {
+          font-size: 10px;
+        }
+      }
+      @media (max-height: 550px) and (max-width: 850px) {
+        header {
+          min-height: 34px;
+          padding: 3px 12px;
+        }
+        .brand {
+          font-size: 16px;
+        }
+        .logo {
+          width: 16px;
+          height: 16px;
+        }
+        .plain,
+        .explore {
+          font-size: 11px;
+        }
+        .explore {
+          padding: 4px 8px;
+        }
+        main {
+          grid-template-columns: minmax(0, 1.35fr) minmax(170px, 0.85fr);
+          padding: 7px 10px;
+          gap: 12px;
+        }
+        .maphead {
+          padding-bottom: 4px;
+        }
+        .maphead strong {
+          font-size: 15px;
+        }
+        .maphead .small {
+          display: none;
+        }
+        .scale-foot {
+          padding-top: 4px;
+          gap: 5px;
+        }
+        .switch button {
+          font-size: 10px;
+          padding: 4px;
+        }
+        .legend-ticks {
+          font-size: 8px;
+        }
+        aside {
+          gap: 5px;
+        }
+        .hero .intro,
+        .profile {
+          display: none;
+        }
+        h1 {
+          font-size: 33px;
+          margin: 3px 0;
+        }
+        .round {
+          padding-top: 5px;
+        }
+        .target {
+          font-size: 27px;
+          margin: 4px 0;
+        }
+        .direction {
+          font-size: 12px;
+        }
+        .actionrow {
+          margin-top: 4px;
+        }
+        .primary {
+          min-height: 32px;
+        }
+        .small,
+        .phase,
+        .score {
+          font-size: 9px;
+        }
+      }
+
+      @media (max-width: 550px) and (min-height: 551px) {
+        main {
+          display: flex;
+          flex-direction: column;
+          justify-content: center;
+          gap: clamp(8px, 1.8vh, 16px);
+        }
+        aside {
+          display: contents;
+        }
+        .hero {
+          order: 0;
+          display: flex;
+          flex-wrap: wrap;
+          column-gap: 10px;
+          row-gap: 2px;
+        }
+        .hero h1 {
+          order: 0;
+          font-size: 40px;
+        }
+        .hero .phase {
+          order: 1;
+        }
+        .hero .intro {
+          order: 2;
+          display: block;
+          width: 100%;
+        }
+        .map-panel {
+          order: 1;
+          flex: 0 1 auto;
+          height: calc((100vw - 24px) * 0.758333 + 58px);
+          min-height: 120px;
+        }
+        .round {
+          order: 2;
+          margin: 0;
+          padding-top: 8px;
+        }
+        .profile {
+          display: block;
+          order: 3;
+          padding: 7px 9px;
+        }
+        #profile {
+          height: clamp(24px, 4.5vh, 44px);
+        }
+      }
+      @media (max-width: 550px) and (min-height: 551px) and (max-height: 690px) {
+        .profile {
+          display: none;
+        }
+        .hero .intro {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <span class="logo" aria-hidden="true"
+          ><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span
+        >One Map That Grows
+      </div>
+      <div class="tools">
+        <button class="plain" id="notesButton">Field notes</button
+        ><button class="explore" id="atlasButton">Explore raster</button>
+      </div>
+    </header>
+    <main>
+      <section
+        class="map-panel"
+        aria-label="Survey map of southern Vancouver Island"
+      >
+        <div class="maphead">
+          <strong>Southern Vancouver Island</strong
+          ><span class="small">Pacific Northwest</span>
+        </div>
+        <div class="frame">
+          <div
+            class="board"
+            id="board"
+            tabindex="0"
+            role="application"
+            aria-label="Elevation raster. Click a cell, or use the arrow keys to move and Enter to take a sounding."
+          >
+            <canvas id="terrain" aria-hidden="true"></canvas>
+            <div class="atlas-labels" id="labels" aria-hidden="true"></div>
+            <div class="north" aria-hidden="true">N</div>
+            <div class="pin" id="pin" hidden></div>
+          </div>
+        </div>
+        <div class="scale-foot">
+          <div class="legend" aria-label="Elevation legend in metres">
+            <div class="legend-bar" id="legendBar"></div>
+            <div class="legend-ticks">
+              <span>−1,437 m</span><span>Sea level</span><span>+2,205 m</span>
+            </div>
+          </div>
+          <div class="switch" aria-label="Map style">
+            <button id="relief" aria-pressed="true">Relief</button
+            ><button id="pixels" aria-pressed="false">Pixels</button>
+          </div>
+        </div>
+      </section>
+      <aside>
+        <div class="hero">
+          <div class="phase">Day 29 / Raster</div>
+          <h1>Soundings</h1>
+          <p class="intro">
+            How well can you read the rise and fall of a coast? Choose a pixel
+            that matches each target.
+          </p>
+        </div>
+        <section class="round" aria-label="Current round">
+          <div class="readline">
+            <span class="small" id="round"></span
+            ><span class="score" id="score"></span>
+          </div>
+          <h2 class="target" id="target"></h2>
+          <p class="direction" id="hint"></p>
+          <div class="actionrow">
+            <button class="primary" id="action" disabled>
+              <span id="actionText">Take sounding</span
+              ><span aria-hidden="true">→</span>
+            </button>
+          </div>
+        </section>
+        <section class="profile">
+          <div class="plotfoot">
+            <h3>West to east profile</h3>
+            <span class="profile-meta" id="latitude"></span>
+          </div>
+          <canvas
+            id="profile"
+            aria-label="Elevation profile across the selected latitude"
+          ></canvas>
+          <div class="plotfoot"><span>126° W</span><span>122° W</span></div>
+        </section>
+      </aside>
+    </main>
+    <div id="announce" class="sr" role="status" aria-live="polite"></div>
+    <dialog id="notes" aria-labelledby="notesTitle">
+      <div class="dialoghead">
+        <h2 id="notesTitle">Field notes</h2>
+        <button class="close" data-close>Close</button>
+      </div>
+      <p>
+        Match the target’s colored dot to the chart, tap a pixel, then choose
+        <strong>Take sounding</strong>. Blue-green pixels lie below sea level.
+        On land, low green slopes give way to pale summits. The west-to-east
+        profile follows your selected row.
+      </p>
+      <p>
+        Each of five rounds is worth 100 points. Every 5 metres of error costs
+        one point, rounded to the nearest point, down to zero. Switch to
+        <strong>Pixels</strong> to see the individual cells. With a keyboard,
+        focus the map, move with the arrows, and press Enter to submit.
+      </p>
+      <p>
+        The chart uses 10,920 signed elevations from Matplotlib’s
+        <a
+          href="https://github.com/matplotlib/matplotlib/blob/main/lib/matplotlib/mpl-data/sample_data/topobathy.npz"
+          target="_blank"
+          rel="noopener"
+          >topobathy sample raster</a
+        >. Relief is interpolated for display. Scores always use the original
+        cell value.
+      </p>
+      <p>
+        <strong>Explore raster</strong> opens the same measurements in the
+        ArcGIS Maps SDK for JavaScript 5.2. Pan, zoom and click the raster to
+        inspect its values. The SDK loads online. The game and its data work
+        offline.
+      </p>
+    </dialog>
+    <dialog id="atlas" aria-labelledby="atlasTitle">
+      <div class="dialoghead">
+        <h2 id="atlasTitle">Raster explorer</h2>
+        <button class="close" data-close>Close</button>
+      </div>
+      <div id="maphost"></div>
+      <p id="mapstatus" role="status"></p>
+      <button id="retry" class="explore" hidden>Retry online map</button>
+    </dialog>
+    <!-- topobathy.npz, Matplotlib sample data. Row 0 is the northernmost row.
+     Each little-endian signed 16-bit cell stores elevation in metres. -->
+    <script type="application/octet-stream" id="elevation-data">
+      3QOvA3sCaQNzBHMD4wKXAtUDLwMpAn8BBQEdARUBGQGzAMsAxQChAGUAWQA/AP//RwAhAD7/Tv+C/97/6v/////////g/wEA//////////+BAhEDDQNXALUAzQBdAI8ADwG7AfcBTwEnA8ME/QN9A2cE6QNbA////////2sBxwF1A8kDAwWHBY8DmwXbBU0GwwWfAz0ErQYBCKkHKwZfAssBSwWrBiMFzQMjAiUC8QOHBZ0GAQbtBdUDywQfB/sHrwcVBtkGNwcrBncGjQb3BNsBGQJTAmMFUQUtBJMEZwbhBwcGYQU/B10H8QXvBfcDJwJRAhsE6QQBA4sD6wPVAo0EgQNLArMBCQFRASsBCwHVABMB8wCVAGUAZQA1AP////9V/0v/Kf9S//////8dAP/////c/8j//v////////+5AZ8CEwOfAFUAbQGpAXsBZQOPAtcBPQGNAq8CcQSrBWEELwMnBP/////LAsEDDwRRBHMEZQULBfUERQWdBKsGIwfrBWkDUQMdBSMGjQfxA6sAbQMnBZkEzwKvAd8CPwUTB98GNwcRB0sFpwPdA9MEMQXNBXMI5QdTCNUHhQfVBasCcQO5AbkDEQUTAxcH5QdrCCMHkQWBBJ8F4wbDBh0F6QMjBC0EeQNDAy8FeQTtAuEDNwMZAnEBPwGfATEBFwEFAUkB2wCJAGkAawBRABsA//9OAGT/Ef/f/v/////M/yMAzv////////////////8hAfkBKwL9AHEAOwK1AukAEwLXATsByQFVA/UCowPFA/kDXQL///////////sE3QMXBKsDeQQ5BSkDlQOnBCMFowahBQ0E8QMFA7sDuQWDBYkBqwJdA3cDdQKnAT0DuQXjBl8HwwfnBk0H7QXdBc0FnwblB5sISwivB5cGQwfVBl0DvwMfAtsBwwMjA/kFDwifByMHmwZLBSMEBwa9Bi0FmwMlBQkFGQRbBMsFBQW3Ap8EPQM9AQsB0QHpATMBSQEVAQkBtQCbAIEAawBPADEA//9SALP/bP/1/tX+Z/+e/5T/BgAhAA0ABwDG/8j/////////AwHBAJkA1QAPA+EA+wFnAesAHwEnAv0CCwUdBZEE5wH///////////////93AjsCkQLRAaMCbwLHAl0F4wUjBqkEhwYHBc0CHwKtArEB8wGrBFEF6QJhAvUDUQXLBdkFLQd/CHUIJQZXBhkGVQghB9sGWQaFBSsF7wURBSsEgwUnA/kAYwH5AbEDkwUXB30G9QSjBSEFrQPdBcsF7wNrBHMEXQTXBGMEnQP7AgEFhwIjAQsCtwL3AV0BNwE/AZkB/wCvAJcAeQBbAD0A////////i/9E/8P+w/5h/z3/Rv9a/4T/ov+4/9L/9P9rAP/////BALMArwBFAhMBgQKLAcUAEwHHAekCCQSnBG0ExwH/////qwH///////8XAXUB0wKVBMUEQQRJBdcFdwZZBp8EiQc/BlUEawSvAu8APQGrBCUE+QF5AsEElwVtBg0GdQarB9EHFwZ7BgkHJQdvBnsF2wSdBGsEuQS1BAcFCQYtBI0B0wE1Ac0BgQX9B4cH+wbvBgUH+wStA/sFZQMVA18FnwQLBUcFuwM3A18DlQFnAWUCBwPJAb0BuQG7Af8BrwHtAKkAfQBZAEMAKwAFAP//VgCV/zb/0f7T/hH/8/7h/kj/ev+c/8b/BAD//////////28A4wCJAR8B0QLpAukA1wDLAWMCIwRjA0cD////////tQLxAP////9pBHUETwSPBg8G2QOjBe0FGQRRBQ0F0QZbBnEFawaFBDkBqQCzASECVwFhArUEAwXVBYcG7waXBzEHrwenBZ8GlQUXB08GlwXfBtsF1QdpB5sFsQXlAn0CUwQ/AwsBlQPbBqkGlQVJBYMFSwZbA7sCnwThAokExwTbAw0F2QKJAY8BnQENATsCAQKzAfcBUQILAhsCFQJlAccAkwBtAE8APQAZAP////9M/5X/RP8G/+H+9v4p/2n/bP+A/9L/////////PwD/////1wC9ADEBoQJLA28B0QD1AN8BgQJTASMB////////fwMbA/////9JAlkE5wS/BeUE8QP1BOMCMwUHBZkFrQULBlME0wTzBdkDewF9AAMCUQEJAn8DuwT3BbUGuwdBBqMFfQZ1BqcEzQV5B6sGUQebBscGzQepB18GBwXfAekDNQYhBQMCkwEPBd8GzwXFBA8GrQRRBUEE2QNDAokCpQODAscBpwHhAhMEoQQDApcBRwKRAhED7QLJAqUCWQK7AVEB3QCNAGUASwAzABMA/////5X/kf9m/yb/8/7L/pH/Sf9F//////////7//P9BAP//rQDBAOEAmQHbAk8CuQCJAOkAJQF9AWsC////////owH///////+pA+UEbwTlBNkCUQJ5AtMEvwYFBr8EFQQdAz8CRwUpBu0FLQQVAW0BmQGJAU0EzwUTBisInQjnBuEFGQT/A20DnQTvBC8G9QVBB6sGEQaPBI8ETwNhAlUE7wV3BlsD7wDFAscFJwbXA70GmwZvBusEkwKjAcMCVQJtA7cDJQMJBecE7QTfAj0BNQPrAykE8wOXA7cC/wH5AesBdQGtAHEAVQBFADcAKwAPAP//nf+3/3j/Gv+r/qP+5P5H/6z/xv/s//////+8////kQCvAK8AGQHJAQUCvwClAMkClQMNAkkB//9I//////////////89AtcEZwVpBeEBewFFBBcGDwXNBv0FBQTJBM8C/QLrBUMGiwRPAncAvwHXADcDMQWBBOEGPQcpBmcF9wbbBgEFjwLXBJkEiQZxCFMI6wXrBFMDHwI5BJMFHwRlBJ8EFwLjAK0DUwbzA6MFVwabBlMFqwGjAyMFzwJ5Be0E6wIRBREGqQMpA1cBNQMBBaMEVQSbA4cC8wKbApMCHwIlAYEAXQBHAEEASwBRAP////+//7z/cP/6/p3+n/7k/kj/qP/////////X/v///////4sAoQDtAOkAvwD/////////////////////////////OQLXAysEXQUZBP//zQN1BKcGbwSBBdUEwQXLBX0DVwJ9Bt0HJwXlA68A2wCjAKUBaQOlBDsGrwVRBRMFNQfdBwUGdQOjAp0EcwefBxcHOwYBB0cFKwMRBkEFAQRPA7sCiwJxAWkBQQTPBKMDywRbBi0GowNhA58FjQP3BDUFNwMhBrcFRwOBBIEBNQPHBb8EJwQDA/0CzwJhA8kDyQKjAQMBewFlAFkAVwBHAC8A/////73/w/9q//7+tv6R/ub+cP///////////9X+u/7/////////////////////////////////////////////kQMzBekEkQR3Av//YQXxBfMFAQN/A+MDeQTPAy0BoQKVBBkHAwcdBe8BPQBTAAMBfwJDBDEF4wTjA1sEHQdxCA8HMwWDAuECGQWtBisI9QchB3MFMwV7BkUGywV7BQMFowO1AbsACwI1A9UDewZBBWUELwMNBNkEywT1A/UEgQSrBREEewJTAk0BCQKxBRkFdQTfAokDiwNtA3cE/QNLAq8BSQH9AFMATwBBADkAKQD/////xf+7/1r/8v6V/pn+HP//////GwD///////+z/jb/oP/E///////////////////////////////////////rA08EqwX/////2QNLBn0FlQS5Ar8CEwQtAjMBLwM/BBUF8wWtBWMEWwFVABcB6wGBBJEFtQSNA9sDDQbxB/0GHQZZAocCbwWdBosHCQd7BuEFaQXnBtsGQwbvBBEF/wRXA5kAxwAHAbMCLQX9BWEEFwLJAp8D3wRbBbsEOwXFBD8D7QJZBLEDHQH3A7MFzQUpAxsEewS7A3sE2wShA3ECrwH7AHEAPQA3ACMAQQAjAP////+1/5T/Rv/m/qj+pf7/////VQA9ADcA///////////c/+b/kv8bAP///////z0BGQD//zEAeQB3ACMA/////4EE////////+QNbBcsDUQRNA/0AGQEzAfsCJQQJBmcFSQXTBCcEIwJdAHsAYwE/A6sDRQN7A80ExwWvBsMFDwVRAp8DwwWnB8MHKwctB8kFQwUtB2UHmwU9BBMCIwE5AZEBSQE1AGsAcwJ3BbsEmwFdAyMDEQSNBeEFDQYrA+sBVwSFBqsDUQEvArEEjQV/AwMFbQRHBFkE+QNfA+ECFQJ5AX0ARwApABcALwAxAA0A/////5//i/9E/wr/DP/6/38A/////1kApwBtADMA/////87/mP8CAP///////1sA/////38AOwB/AUMB/////28E/////60CXwWnBGMCvwP/////rQTbA1cEHQOTBJEEUQMFBdEE//8tAHUA0QC7AUcChQJhA/kERQbBBeMF1wSfAnMBQwT3BUcGLwWrBqkFRwStBckGSQUbArEBXQP7A8kEyQJpAocAIwCbAcsCTwIDAx8EhQM5BMcEpQP3A+UCHQWpBQUFPQJ1AVcEHQQfBKUF0wTDBK0E4QPpAxEDLQJDAZEAVQA3ABUA/////////////37/e/93/07/Iv8I/53+kf7///////9BAUkBwwD/////kv9W//////9dAPkA/////88AHQD5AQEC//////////8pArMD/QTTBGED/////8sBzwQVBYsEmwQ9BEkEFwMrBf///////+kA0QFTA6UDCwQtA1MD7QSjBMMFpQX/A2UB4wLVBDEFbQTPBqkFJQXRBasFkQMlA+cD9QV7BW0EBQTlBA8CawARAFkBdQN/A70DrwXrA98EjQR/BfsCkQU5BZUF3wI9AdcEHwU/BRkGzQS7AyEEJQRzBMMDMwJBAdMAaQA1AB0A//////////+A/6z/mP99/3n/Pv8G/8L+zf7Z/kD//////0UBdQERAf//Sv+N/v///////////////0sALQDxAc0DmQH/////hwGzBP///////////////ysDkQMjA7EDSQXfBPMDnQL////////bALECvQI5BX8DeQWVBDMDZQS7BYsG2QU9BJMBOwFRBAEEqQNFB6UFYQV7BYMDuwL5BN8EzwUZBDUE7wW5AxcCPwKPAR0ADQPZBH8D2QSbBM8EQQU3BnEDewVxBJ0DgQI1AaUC9QVXBUcGRwUBBN0ClwMHBCsEdQMfAvsAgQBdAEUAHQD/////BwD///7/wv+W/3v/Uv8w//7+5v7S/u/+uv///98AmQGrAZEA//+R/gr/VP94/y8A////////eQCNARMEkQL//////////////////1sAWwEPAm0ClwJVAwsD6wNDBK8DXwL/////zQBRAh8EfwSvA3EECwQHBWUDfwQjBg8GTQVJBDMCFwFBA0cCcwQRB2MGlwSvBTEE8wLbBY8FbQaxBQkFdQXjAqsEZQTLAl0BmwRlBBUEkQTjBP8D2QSXBCMFcwUrBb0DGQQ3AqEBfQRBBXcGzwO/AskCcwLHA8UDjQPdAckAjQCbAIcAUQAdAP//////////tv+e/4r/Z/9p/zD/DP/8/hb/ZP//////XwHJAR0B/////5X+rv74/jIA////////TQAfAfEDtwP/////////////dwDvAHEC2QM/BH0EdQNPBNsCEwTDA40EuQL/////HQJxBJUF2QVtA5UDbwSRBFkDMwRhBQ0G1wSnA0sCpQAxAg8CKQSVBYUFVQTDBMkDoQTvBVcFlwZ1BtsF7QS7AzcFGwMZBJkDRQThA3MEbwR1A1kDPwTFBEEFWQTfA3sD3QR3AYcB7wNJBUkGTwXfBN8DfwK3AkcDCQH5AIsBQwGvAJsAbwBJABsA////////Rv+U/67/pP+O/0r/JP8c/zb/cP+4/2EA/////xUCNQH/////hf6K/hr/yP//////cQBTARMDbQOzAf////+TAD8CjQPxA18E3QOPBJMDAwRJBNkBdQPJA6MD////////8wGfA7MErQWnBCEEHwNNBBEEvwSXBIcFDQWDBL8DLwGvAF8CsQSRBOcFiQUPA9kCFwUrBuUEsQWFBHEEXQMNBS0E4wStBXcERQETAS8B2QGJAucCKwMJBLMEXwURBcsESQQnAXsCXQNbBHcGxQVFBLMCmQJxAc8BmQDjAvMCOwJ3AQkBjQB3AEsA//////////+4/+b/5P/E/1X/MP8q/0D/Yv92/07/of7///////99Af////9V/sT+XP+m////lQBVAbkCZwNjAv////9NAr0CzQMhBJ0EywRNBJcC/wP9Ax0CxwH/////////////XwO5Ay8EvwTRBOUEiwNBAlECyQN9BEEFYQQZBK8C3QMtAXcBbwRHBYUFEwXhBOcCgQMTBcsDQwXRBT8EkQTpBIMEEQaRBLsD2QIjAwkE4QFxAi0DlQThBC8EWwNRAzUC2wGPARsDZwWtA7cFJQaHBUMD1QOtAccB4QDXAm0DoQLbATsBDwHXAG8A/////////////////////3r/Uf82/0T/Xv9y/3T/cv/w/8EA/////1sB/////8z+OP+y//////8dAQsCsQJbAv///////50CIwRdBLcDdQR/BA8CDwP3A////////////////xcBfQItBLsDvwQBA/sDkQTjAaUDzwMnBS8GpwVfBFsD7wNtAckAnQOZBckD+QQtBJUDBQIZAgEEpwQ1BdsCfwK9A9MD1QWPBWkFOQILA1kEEQSLAxEE6QMzBeEE4QPDAz0EaQOrAQMEswT1BX0F0QU/BuUDRwMhAi8DMwFvAikEoQOlAskBdwGBAd0ATwD/////////////CwD///////9P/1D/ZP9+/6r//////9r/cP///////////33+JP+i//L//////z8BxwGJAcUA/////4sCKwQ/BFUDHwQJBBsC/////////////////////8cCQwOxBKEERQTlApcC2wSfAyECEQPRA2EEUwVzBGMEcwRjA9kAiwHvA0kDowR7BaEDTwRHA98BEwN/BS8E2QEnAtkDowW7BBkEKwKbA1cEAwRPA2cDfQTBBA0FxwRPBK0E4wKrAl0EwwQpBQ0FNQbhBPEDQQPnAVEDnwFvAe0D+wOjA2cCkQElAeUAWQD///////////////////////9A/1n/YP9s/wQA////////////////////////uv+y////////////AQFzAc0A/////4MC8wNPA3cDWQStArUC/////wEAPwD//////////4EE9wSLAuED/wSHAxcCrQTdA60BmQH1AmUEWwVNAw0F1QPlBK8BIQGtAUUDiwNZBG8DxQT5BGED0QExBAkFGQJbA/EFNQZhBSsDcwEvA7MDzwNpAhkDSQMfBCUEsQOXA+0DvQOxA6MEZQXzA4EDRQVTA40DtQK/Af0BkQExAokCRQTJBCsDsQIPAgUBYQA1AP///////////////yr/LP80/0T/Sf9W/1j//////zsACwAJAP//////////sP+q//////////////87Af8A//////cBywJlAg0EvwMjAzsB/////w8C////////SwD//2kEHwXfAmsDAQTfAxsDGwLjAzkCIQH5AiUDrQIfBOEFJwVRAzMCbQCTAicClQNVBT8DsQNlBGMFCwKxAm8DwQGBBM0EywM9AysCewFzAu8CLwN7AjEBSQJBAh0DUQPXBLkEEwQBBTUFIwVpBM8CpQLNAg0DRwPDAvECowI7ArkBqQI9BIcEswM5AxECCwGPAB0A//////////94/zz/Kv8q/zD/M/8v/xb/xv///////////////////7D/Nv9M/7T//////////////////////9UATQFHAh8D7wLTAmEC////////////////MAD//wME9wTzAkMCTQQ7Az8ERwPnAZMDGQHLA5sDfwLFA4cFVQXzA38CywCfAAcCvwNxBLMEqQL1ApcEbwMRAYcBUwLbAzUFNQQVBHkD/wHXAzEEHQO3ABUDyQQ7BVkEXQR/BBMDuwQBBcsEqwXtA7kCjQJNAiEEzQLHAykDIQLPAV0BYwFDAu0DBwUpBFUDEQLvAG8ACQD//////////xT/GP8a/xb/+v6l/qv+pf6o/////////////////0r/df7C/lz/BQDy/+D/zP8BAP////////////9ZAd8BvwLRA7kC////////////////NP///y8DtQTTA5cBDQKhAtEEkwN7AW0DtwCxAs8DvQEVAtsD/QSLA70DmQK7AF0AtQE/A6UDwwNTAusC0wNrARUBMQTJBPECbQNVAkkCZQJfAv////9NAgMDHQQbBDcCcQJdAncCSwQVBW0D3QJnAo8CeQPnAk8CDwNjA18CBQJrAYcBXQF7AQMCxQPpBJ8DGwOfARUBfQAjAD0AHQD///z/DP8S/xz/Iv/m/sL+oP6R/pX+6v5M//////+k//7+a/5l/t7+bv+S/5D/hv9w/3b/tP+Y/7D/////////AQJ9Ax0C//8jAKr//////////////ysDAwS9A60B6QLRA2MExQIJAusDJwE9ASsE4QF3Aj8E3QOFArMDewJVAGUABQMPBFMDywJtBM8BmwHHAAUBYQIVBGsELwQzA1kBDwP////////VBMkDRwQBAj8CRQL3As8DHwQRBAsE1QKrAdUBuQOzA5MCgQLvAVEDzQK5ATMBRQErAU0B7wGxA98EcQOdAvUBMwGJAH0ASQD///////8O/yr/hv9E/wL/2v7I/pP+of6v/un+Hv/6/qb+av5g/pH+DP80/zr/Ov86/0r/bP96/5j/uv/E////////////////////////////dQD//+UCXwN/ApUBmwO7AqsD4wEZAykEKwErAZ8DzQH9Ab8D7QMrAr8DJwEJAIUACQPLAvEBowNhBU0CqQAJAREDxwOBA9UCNQR1AlMCLQL/////nwFpAqMC///rAMEDQwMBBIcDcQRPBL8CfwF7AsMAeQKZAg0CRwIzA+0DcwNlAZkBzQDZAMEA1QCFAWEEOQNnAjsD8QIJAgkBcwAvAAkA//////////+A/zL/Hv9i/0L/Gv/o/qX+p/6t/mr+dP5y/p7+8/7q/uj+6v70/gz/LP9K/27/dP+E/6r/vP//////////////jwD//////////3UDCQRFATsCPQSVAp0CGwG7Az8DlQBxASUDBwGTAm0D8wPdAUsCuwAHAOMB4QMZAhkD2wPnAoMCZwANAz0DPwOZA1EDpQO1AscB////////4QIjA3sD//9NAaUBkQGFAdUB/QK9AwsD8QFFASUBvwBPAU8B1QHhAekAQQHtAJUBQwIPAYcAawB/AP0BiwS5A/sBxQLlAhECqQBJAEUAKwAxAP////////////////b/wP+W/3T/iP///43+qf53/oj+t/6T/pj+mv6q/sj+8P4Y/zL/OP9I/2j/jP/E/+L/////////bwH//wcA//+tAVcDeQM/AuUAKwObAskBVQEZBN8CUQAdAp8CwwAfAqED7QNpAcUASQCHAJEC4wMJAiUDzQNdAuEATwDpAaEC9QNRA1cCfwMzAz8B/////30BlwLdAf////+XAfEDdwIrA7ED5QKlA5cDnwNfAyUCCQGvAFUAWwBXAHUAqQC7AIEAgwHNAKUAXQBNAI0AxwIrBKcCVQEBAmkBxwBhAIUAYQBVADkAEwAPABsACwD/////////////OAD//zr/7v5r/mH+Zf5x/mn+W/5l/oj+vP7o/vz+BP8W/zT/XP+K/7j/5P///////////////////////////50ANQHrAckApwEdA4kBbwCJAeMC2wCVAXcDuQPrACkAHQC1AfcDDQQdAhUD9QG1AM0AewDxAb0B1QKnA7cClQHFASEB/////3UCWwGjAv////9TAyEChwKnApcD/QP3A58CPwNjA0kDdwObAiEBzwGbAjUCFQIlAXUAWQCzAJ0AZwBJAE0AuQANAu8ChwH5AMsAfwC/AK0AcwBVAE0ASQBJAD8AKwAZAP//AwD/////////////bv/k/qz+jv5p/mP+b/5c/l3+mv6+/sz+2P7s/gj/LP9a/4z/wv/8/zMA/v/0//7/6P/e/9T/bwD//////////3EAGQH/ACMAnwA9AfEC2wC7AYkDWwIvAA0AXwHtAXEDfwMjAS0BdwEHAscAowC7AYECVwOTA4cDOQPjAbkB/////7EA//////////8FA9EBRQQJBBUE2wObArkCQwLlAa0BgQGZAa0CuwKbAy8E6QPZA+0CuQKpApEBlwBfAEEATQB1ABsBxwGDATMBxwFLAucB6wCFAHUAZQBdAEsARQA5AB8ADQADAP////////////8k/wL/9v7M/qL+Z/5h/mv+l/6c/qD+sv7E/uL+Av8q/1r/kP/G//D/5v/k/+r/8P/6/wQAKgD/////////////VwA1ACUAfQDnANEB4wBTAb8BRwAPAEEA1wHFAdUCKwKFAHECJwRDA8UAVwBNAQkDaQPdA2EDWQOnA8EDSwBJAP//////////fQL/////8wJ/AqkC0wNJAp8CQwKjAj0CWwKRAbUAJQH3AF0BRQIrA7MCHQKjAVkBjwBFACkAIQA3AGEAwQBxAc8BKwJLAYcBVQEFAcUAjwB7AHMAcwBzAGsAKQApACEA//////////8+/0T/fP9O/yL/4v6k/ln+Zf5n/m3+jP6k/sD+2P78/ir/Wv+K/7L/wP/Q/+D/8v///////////w0AAwANABMAHwARADsAKQBLAKEAWwCLAF8AIQAPAG0AXQF3AfsBvQC5AcMDOQOdAVcATwA3AaMCGQPfAz0DrQJZAwsE////////////////////////SQN9AeECRwLpAYED9QLhAnkDuwELAk8DOwNrA7sCDQGxAIUAgwAxADMAVwAjADcAIwD/////PQCpAJMBuwFvArcDTQOBAsEB+QDDAKEAhwB5AGUAZQBtAEUA//////////////////+u/6z/fP8y/+L+pv5d/m/+f/6H/qL+tP7S/vz+LP9Y/4D/oP+6/9j/8v//////FQATAA8AFQAnACcANwBPALsAVQA1ADsAHwAbAAsABQATAFkAmwABAcsAwwFJAwEDxQGbACsB6QBjAMsABQPDA4cDrQLTA88D//////////////////////UBiQKTAf/////rApkCCQJvA1kCPwEXApcEyQNJBDEEQwMDAuECNQN/ASEALQAvACcAawD/////QwCFABUBswGzAW8EeQSZAzUDXwKvAR0B2wCtAMsAyQDJAIUAcQBzADkAKQATAAkA///////////C/4T/LP++/m/+c/52/pH+kf6w/tj+BP8y/1r/gP+o/9L/9v////////8xADsANQAxADMAIQAbACUAPQBdAE8AHQAPAAEABwANAB0AMwBvAJEAYwERAuEBNQGXAKkB4QCfAK8AWQO3AvsBMwOdA8EB/////////////0MA/////xMC//////////8dA6kCuwEfBAUErQJ7Ad8CFwR7Ah8C/QGNAl0DMwLrAJ0BeQGDAa0BawHHAP//awDjAFMBDwIRAuUDcwXNAycDyQMVAykCXwFNAU8BJQFvAfEAJQGhAScBwwBfAHcA////////////////vP9M//b+yv53/nD+k/6Z/rz+5P4Q/zr/Zv+U/8r//////////////0EASwBnAHMATwBNAEEAEwATABUADwADAAMACQANABUAGQA1AHEAwwAZARcBrwB9AAMBUQG/AMUATwOjAXcCGQQLA6UAIQD//////////2EA////////////////6QExAysBEQF/Ai8DBQHjAnkCNwRDA+0DPwI3AlEBFQGJAmMDRwN1AtcB9wDfAP//1wCtAGcBgQMlA6MCqwOBBAcDSwL1AfkBtQIDAscBjwHfAdEBTwFtAXEB1QBlAGsASQD///////////////+y/3z/Wv/k/nf+sP6p/rD+0P70/hz/Sv96/67/3P/y/////////wkABwARABUAIwArACcACwAzAEMAKQATAAMAAwAHAAMADwApAJkAjQChALEAPQABAUUBNQFXAC8BvQJZAWcD1wGpAC8A/////////////////////////////28BfQIPAS0BswJNAkEBtQELApsCGwQrA8EDYwNFAjUD1QH/AIED1QLJAkcBxwEtAf////+PADEBuQNFBN0DpQJxA2UDxwPzAusC7wKzAu0BdwL5AY0CuQGFAbMBZQHDAFsAJwD//////////xMA//////////9+/xr/Jf/W/qn+vP7e/gb/Mv9g/5L/vv/i//////8DAAMABQAFAAUAAQABAAkAOQBXAF8APQAhABMABQALAA0AAwAZAHUAfwBBABUAPwC3APEA6QA/AF8BjQGPAF0AKwADAAEA/////////////////////////////+MBXwCZAHsCPQMhA7UASwLVA5MDuwKxAV0C5QENAc8BDQJbAVkBiwLxATECHQJXAf/////7APkBUQJpAnUD+wOtArUDYwQXAx8DawO1A28CewJzAukBowHTAU0CUQJJAhcBkwAnAP////////////////////+i/1L/8f7M/rH+s/7Q/vT+Hv9M/3r/qP/O/+7///8DAAUABQAFAAMAAwADADsAXQA1AEEASQAZABUAFwAnACcACQARAAkABwAJAAkAawC3AI8AkwAvAC8AEQADAAMAAwALAF0A0f//////////////////////TwD//68AHQDlAEcCBQIJAn8A6wKFAgMDhwJnA4sBqQElAS0BYQL1AhECiwF5AiMCFwP1Af/////HAZsDDQMBBOkCSQMJA9MDCQTlBGkD4wPNA2sCdwLvApkCSQGPAUkDDwO1Au8BwQBPAA8A//8DAP/////////////M/5L/MP/f/rz+t/7Q/uz+Ev8+/2r/lv++/+T///////////8BAAEAAwAFADMAWQBFACMAIQATABsAOwBRACcAFQArAC8AIwAfAE8ADQAfAEcANwADAAEABQBdAG0ABQAPACMAyv9s/4r/////////////////OwAdAC0AIwBdAcMBsQBzAFEBWQJ/AY8B8wKZAv/////tAu8AvQAjAh8COwHtAncCGQKpAf//pwDdAdkBfQLLA0kEVQPbAicESwTzA0MEtQPTApECdQKLAzcEAwL9ABECpwJfAsMBtwCDAC0ADwAXAP///////////////9z/hP8a/8/+xP7Z/un+Dv80/1z/iv+y/97///////////8DAAUABQAFAP///////yMADQAPAC0ANwAjABUAGQA1AEcASwBRAF0AOwAJAAMAAwAFAGUA2wBRAmEBAwAFAAkAyP+e/2b/////////////////GwAxABkADwBjAWsACQDHABUCgwE3Af0CFQOjAkUB/////7ECqwFxADcBVwEHAfsB////////wQBNAT8CQwL3A8sDBwSzAu0DRwONA30C+QH9AZ8BkQFDAVkBXwHjAP0AbQFvAR0B7wCTAD0AIwAbABUA//8bAP//////////tv9I/9n+xf7K/u3+DP8s/1L/fv+o/9b/////////AwAFAAUA////////HwD//w8ACwAPABUAFQAVACEAMQBFAFcAYQBrAHUAXQATAAcABwAdAPUAZQFlAR0AAwAHAC8A1P/T/57/PgARAP////////////81ACsADQAtACUABwD7AMkBxwD//6EBgQLXAe0B/////0UCdwJlAasAYQOBArUA/////y0BpQGdAZcCiQI/AqsCCwMtAl8DnwI3AqcB4QH1AocCPQKzAlkDnwPjAVMB3QDbALEAkwB9AEEAKwAdACMA/////wUA////////zP98/w7/p/6q/tj+B/8i/0b/bv+Y/8b/7P//////BQD////////+//z//////wUACwARABUAHwAjACcAQwBZAGUAbQBzAHkAXwBNACUAFQA9AOEA2QANAAMAAwBXANMB1f/a/9T/1f+a/4b/fP94/1z///8/ADkAFQAHAA8AeQCxACMBlwD//////////////////yEBHwL/////cwLJAnkCXwH///EAxQGdAZ8B5QIfBH8CRQLrAWsDmQPXAtsBHQIjBLkDxQLxAuMCVQKVAXkBXQLlAUEB0wCjAFUAIwD//yMA/////4L///////////+4/1z/9v6t/tT+Ff8d/zz/Yv+K/7T/3v////////////z//v/6//z/////////NQA5ACUAJwAzAEEAVQBtAHEAbQBxAHcAVwBFADUAIwB1AHsACwADAAMAbwD5AeEB1f/e/9j/3v/S/93/zv/Z/+L/////////HwAfAAkB0QH/AGEB//////////+9ALMA//////0A1QD////////1AVcC/////ykBLwFxApUDAQLBAjkDgwGrAYkE7wJ5AgMD6wLZAr0ESQOrAg8CgwGJAe8B+QJvAq0BKwG9AIMAOwD//////////////////////////7L/YP8E/9X+/v4t/z//WP98/6L/0P///////////////P/2//j/+v/+/////////ycAKwBFAFcAWwBZAFEAWQBfAFMAOQA9AEEAJQAXAAcABQADADMAywFVAZcAxv/N/83/0P/W/+D/3P/g/+j///////////9FAGsBiwHNACkB//////////+tAL0B//////////////////////////93AOEABwJHAgsDdwMTA/UCUwGZARUEywORAw0DYwNJAyMELQM1AvsBHQJhAjkDCQNFA2ECXQEHASMBqQAtAP//////////////////////////0P9u/yj///4k/07/Uf9s/4z/tP/Y/+7///8NAP//+v/0//T/+P/6//7//////yEAQwBXAEsAUwBJAD0AQwBFADkALQA1ADsAHQANAAkABwAjAEsBHQElAfMBwP/E/83/z//R/9T/0P/A/6X/sv9k/////////4MBeQFbAf////////////////////9bAP//////////////////8QD3ACEBmwHPAU0DSQMxAgEDTQE/AYECWQOTAmMCxQMRA0sD7wInAy0DeQOdAi0DywNJA1ECKwK9AXEBMwG7ADkA/////zAA//////////////////+y/4b/Hf8t/2D/Yf9q/3z/lv+2/9j/////////9P/w/+7/8v/4////////////UwBvAEEAQwBHADMALwAvAC8ALwAtACEAEQAPABcAjQDVAM8ABwG1Ap0Evf/A/8r/zv/a/9H/zf+2/6T/oP+A/wEA////////////////zf8uAP////////////+n//////////////+ZAJsAxQBdAXkClQJnAU8BzQLLAcUBMQHhACcBdwMNA7MBLQJnA+EDjQNdBCMDUwRtA9sDNwM/AwkDWwNZAg8CyQGBASUBMQD/////OAD/////////////////////oP85/4D/gv9z/3j/gP+W/7D/zv/a/+L/5P/k/+j/7v/0/////////wUACwAdABsAKQApACkAKwArACsAIQAbABMAEQAnAIsAtwCpAHcBZwHHAokEvv+9/8f/zP/Q/9j/y/+w/6r/qP+d/47/hv////////8TAGgA////////////////kAD/////////////TwB5ANsAEwI3AbEBKwIPAo8CtwFpAZcCPQH3AOEAfQLHA00CdQJnA2sCZQMTA0kEHQO3A7EDtQJ1A7UDkwPrAnUDuQKLAlEBbQAnAP////////////////////////////+2/9b/rv+O/33/fP+A/47/pP+2/8T/zv/Y/97/6P/y//r//////wsADQARABMAGQAZABkAGwAbABkAGQAZABUAIQCrAP8AzQHDAA8CTwFBAsUCvf/F/7//xf/M/8j/tv+h/7L/uv+6/63/ov8BAP////9CAMv//////////////1T/qf//////////////gwBJAT0CnwGJAHkBqQFtAr8BewHTAfEBCwGTAO8AGwFLAQkB6QAFArkBMwN1Ap8DJwMDA5sCJwJLAtsCCwMHAzUEAQQnA5UC0wB3ABkA/////w4A//8jAP//////////////////3P+y/47/gf92/3L/gP+W/6z/vv/M/9b/4v/u//j//////xcAEwATABcAGQATABEADwATABMAFwAZABkAMwAvAdcCRwLtAAkB0QDzAB8Buf+5/8H/xf/J/8X/n/+x/8//0f/R/8T/sv+Z/5D/nP/H/1YA//////////+e/6f/////////////////aQBzAF0AqQChAZsBfwKPAvEB9QCbAVEC9wCpANkBuwFFAqsByQChAKMAHwHxAa0C4QPrA28DuwIVAg0COwI/AlkDlwP1A8EDLwFHADcA/////zYA/////zMA///////////////////W/67/jv9z/1j/Yv96/5b/sv/G/9L/4P/q//b//////yUANwAxABkAGQAPAA0ADwATABkAHwAfAB8ATQApAhMD8QG/AJ8AOwHzAk0Cu/+9/7//xf/J/8X/wf/L/9H/y//N/8//z//T/5//q//N/6T///////////+p////////////IwBpAFsACwH5AE0BCQKZAokBGwKhAr0BuQDpAJEAYwCBAXUCmwLfAYMBrQE1AbsAoQC1ADkBNwLrAtsCOwKzAj8CwwInAlECqwIhAwcCPQHpAEkAMQD//////////////////////////////////9b/sv9n/zX/Rv9m/47/rv/G/9b/4P/o//L/+v//////RwBZAEMAGQANAA0AEQATACEALwAvACkAlQArArkCNwKjAGkBjQKtA2sEuP+1/7X/w//H/8n/x//H/8v/y//L/9H/z//R/6P/qP+6/77/u/8BAMH/p///////////////RwAfAesAAwIRAasBoQE7Ac0B9wF5AWEBHwFFABkBzwGLAn0C7wLTAZkCuwIzAsUCCwJbAeUA1QAFAVkB3QGbAjUD+wHRAc0B4QGhAesA/QH7AWUAvwB5AG0A//+VAGcA//////////////////////////+q/z3/Pf9e/5D/uP/Q/9z/5P/s//D/9v/6////SQBJAEMADwAPAA8AGwApADkAOwA9ADEAVwBRAUEC7wGpAPMBUQN1BIUEtf+5/7X/u//H/8f/x//D/8P/x//N/8P/v/+2/57/mv+b/6z/rP+G/63/ov+WAP///////xEATwBNANEAwwCFAUMCBwIJAcEBcwHvAKcBxwCJADsCZQKTAkECoQJrAg8DIQO9AkkCHwOFAlsBtwDFAK8A0QDZABsBGwM7AkUBFQHrADkBDQJnAT0AUwBlAP///////xsBXwD//////////////////////////5j/Tf9x/67/1P/k/+r/7P/w//L/9P/6//////8jABEACQAXABsANQBJAFEASwBNAE8ARQBBAPUA9QBnAPsAIwMHBKsEr/+x/7X/u/+9/7//w//D/7f/v//D/7X/jf+a/5L/kP+U/57/nf+Y/6P/o//a////////////UQDLAAcBfwHrAVcBPwEpAVcBzQB/AUcBKwC5ADsBPQGNAWsBZwLbARUDbQOzAk0CUQKDAXUB/QCrAOEA0QDFAL0AFwHTAYsBkQFbAdUACQGVAD0APQA9AP//////////owBfAP////8BAP////////////////////////L///////j/+P/2//b/9v/8/////////wkA//8bAB8APQBTAEMAXQBpALkAfwFRAZ8AXwATAV0BxQN7BLsDqf+u/7T/uf+1/7v/wf+h/5b/k/+T/4//X/9x/3//h/+P/5f/mf+d/6H/pv+o/xcA////////yQDvAVMBLQJ5AecBpwCRAP0AxwEJAY0AQQC7ACsBjwHxAEcC3QF3ARcDewKbAkkCAwOHAtcCKQJVAR0B5QJtAlkCuQCnALMA5wC3AIMAaQBHAD0APQD//////////4MAhwD//3UA//8AAP////////////////////////z/AAABAP/////8//j/+v/6//7/AAD/////////////PQA/AGUAHQHLAFMBnQJHAqkAbwD7AekA5QLVA8cCrf+v/63/rf+z/5n/j/+A/3D/aP9F/1X/Z/9n/33/hf+B/5H/lf+X/6H/tv/L/7T/1f+O////6wB7AXMBaQG9ANcAkwC1AekB2QCvAIEAUwIXAlsCpwGpAZsC/QH5AYMCnwLPAfkBiwK9AhkDXQJVAjcBdwLRAj8DCwLZAIcAjwB1AGcARQA9AD0APQD/////////////owD////////8/zMA//////////8BAYMAUf+2/+j/+v/+/////////////P/8////////////5P+m//////8vAHkAEwG1AH8BBwM7AoMAywAzAvkAxwHhAd8Cq/+v/7H/tf+x/6f/pf97/2H/af9D/1X/Qf8//0f/Wf+P/5P/df+H/6j/tv++/7n/zP+s////////////jwH/AGcAqwANAWUAswA3AJ8ADQKPAiUCgwETA18CQQJpAjEC9wELAl8CBwOHAl0CnQJjAj8B4QElA0cDswIFAuUB9QE3AZUAbQBNAD0AOwAdABsA//////////////////////////////////9Z/8b/rv///////v/+//////8PAPz//P8AAP//////////4P8AAP//KwBLAI0AdwBrAC0BSQKNApkAtQD3Af0AcQKHAxsDof+r/6//s/+1/7P/hf9p/2f/W/9B/6P/gf+h/3v/df9n/4//i/+7/8H/tv+w/7T/xv/N/7r/KQBXAP///////3cAfQBfALsAPQAjAJMAZwL3AQ8CsQFnAp8BxwKDAosBwwGZA38DPQO5AdcBzwHdATkB7wF1AhMD9wLXAikCswLdAe0BXQGvAGEAQQA9AD0ANQD//5j///////////8BAP////+3/jH/qP+U/9L/////////AAD/////////////////////////////3P+4//////+/AD0BCQGlAGkAzQGRApkArQDtAKEBBwIvBKsEl/+h/6f/r//A/8P/rf91/4v/ev9f/4P/Qf95/6v/W/9q/3X/sf+7/63/of+X/5//uP/O/9f/zP/S/6T/jP///////////7kAOQBJACMBKwK7AZkBQwKXAb0C3QI1AmEBLwJ1AjECKwOBAn0BOQL3AUEBJQKFArcCxQJBA3MCFQLhAWkC8QIHAgMB1QBfAFcATQD///////8XAP////////////////////////j/AAD////////////////hAP////////z/////////4v/A//////+pACMBnQFdAZ0AwwHdAlkBbwBVAQ0C+QKVA2UEjv+a/6//rf+1/7f/vf/B/8X/u//B/7L/of+N/5X/jP+l/5f/u/+n/5n/l/+X/5f/pv+6/7z/wP/I/8b/1f/V/7r/MwD/////jQCDAJkCnwGTAbUBswHDAWsCoQKRATcBNwJ7Ag8C2QHzAZcBVQL5AasBewJzAhsDpwL5AuUC1QEdAucB0QIjAgUBwwCDAJcAZwD////////////////////////I//////////////8tAP////9PAP/////5AUkB//////z/swD////////K//////9lAb0AGQE7AtsAkwCDATsBdwDDADsBRwJNA60Dkf+T/5//rf+h/7n/u//B/8H/xf/F/7f/s/+p/73/rf+v/57/oP+T/4n/kf+R/5X/l/+v/53/qv+6/8b/y//U/87/0//V//////+1AJEBLQGXAnMCDwEvAtcCuwELAekCGQLlAsMCIwLJAX0BoQF7AecBZwJNAjEDdQKdAicCBQKpAQsCIwJHAs8AmQCDAHcARwD///////////////////////8d/7D/GwD///////8QAP////////////////////////z////y///////S/67///9LAb0AfQBRAbcA4wCzAYsACwGjAQsBVQJVBE8Ej/+O/5j/r/+z/7b/vP+8/73/wf/D/6f/f/+J/43/n/+F/4X/g/+H/4P/h/+L/43/kf+p/6//n/+0/8H/wf/I/8n/zf/L/8//////////sQF3AocB4wEvAjEDbwIVAc8BtQERA/0C+QHnAOEBsQFNAkkD0QJrApMDdQLlAksC1wHrAU0BGQH/APsA+wCRAKUAfQBVAP////8dAP////////////8h/7T//////////////////////5UA///////////+///////////////q/+j//////3MB1wCpAKEA/QHtArsAdwL3AucAJwKTA0EEif+O/57/rv+y/7P/s/+1/73/qv9//6v/ef9+/3P/gf9v/3H/Zf+D/47/i/+F/4n/j/+T/5P/jf+t/7f/xf+//73/uf+//8X/xP9s//////8NAf0AvQEdAi8CmwEvAe0AaQJJAlcCPwHlALcASQHBAp0CNQMHAhcDFQKvAqkCDQKjArkCTQKNAdkBZwG7APsArwHJAP///////0MA//////////8f//////////////////////////////////////////////////7//P///xIA1P//////9QB1ALEAywG5AaUA7wKrA4sBDwE7Ao0Ckf+X/6H/qf+t/63/r/+v/6//t/+5/7f/o/+V/43/lf+P/5T/nf9d/5H/j/+P/4n/m/+b/5r/l/+l/8f/w//B/7f/s/+5/7P/nf+K/6//uf////////+LAREB////////0wCjAHcAPQA9AD0AWwCjAMcA6QDtAC8BFwG/AdMCiwKZAhMDywIlApkBVwH3APMAywH//////////zsA//////7///////T//////1MAKQD//////////////////////////////////////P///////////ykAgQBRAFUAZQBpAMsA1wIfBNkCSQFlAT8Cg/+R/6H/p/+r/6v/qf+n/6n/sf+z/7X/q/+J/3//kf+P/4//f/9d/4v/jf+N/4f/j/+N/4f/g/+l/8f/w/+9/7P/q/+B/2//g/9n/4X/oP+1/7P/////////////////DQA7AH0AxwDjAC8BiQHJAXMBjQHDAecBXwKdAtUCSQJPAr8CfwK1Am0BxwADAeMAfQH/////PQA5AD8AHQD//zgAAQC4/33//////40AUQAxAP////////////////////8XAP///////////////////////xEAQwBRAEMAPwBJAKUASQKlA50DrwJDAfcBgv+F/5X/pf+p/6n/p/+j/6f/pf+t/6n/nf+I/4b/kv+G/2n/c/9p/2//bf93/3n/f/9//3H/d/+R/7f/tf+z/7X/ff9X/zn/P/83/zv/Lf9H/1H/qv/B/8H/x/////////9FASkCvQKtAhMDDwMNAx8ClwLtAr8CRQN3AlUCqwLPAksCiQKLAk8BWQH7AYkBYQH//60AtwBNAHEAMQD///z/3v+g/2H/uv///5EAQwArAP//////////EQD///////9CAJUAFwD//////////wAA//8DAAMAKwA9ADsAcQBvAF8A0QBxAZsBnQG3AJUAff+I/5P/kf+V/53/of+d/5//m/+k/6X/n/+H/4//of+Z/5X/f/9p/3H/a/93/3n/d/9z/3H/cf9//6P/of+r/6v/l/8f/xf/Hf8Z/wv/Cf8h/xv/If9Y/1P/df99/6f///////////9dAgMDywIzA0UDnwOJA4kDWQONAvkC/wKpAnMC3QE/AkkBVwHpAfMBowH//xEBEwFjAF8AOwD/////8v+q/0//lv//////IwAlAP/////////////////////8//////////////////L///8DAAMACwAbACUAMQBJADcAPQBLAFcAQwA1ADEAav94/4L/iP+S/5P/l/+d/6D/m/+e/6D/nv+Y/6L/nf9t/13/Yf9j/2H/Y/9h/2P/af91/0v/V/9v/5H/m/+h/6H/Sf8T//3+8f7t/v3+B/8L/xP/F/8l/yv/Mf+B/3//lf/F/1b//////9cBFQKTAqMCvQLFAnUCMQIFAh8CXQJFAj0CtwFlAdkAIQG/AfUBtwGLAMMAswBXAEkARQAtAP/////e/4n/mv+8/////////////v///zEAPwD//////v/8/////////yUA//////7///8pABMABwAHABMADQARAB8AHQAdACMAKwAvAHEAWf9l/2v/b/99/4X/jf+J/4v/kf+V/5f/mf+V/53/Zf9d/13/V/9a/2H/Xf9b/1//Y/9h/03/Uf9z/2//l/99/2//Ef/p/vH+3/71/vX+7/79/gn/F/8P/xX/Kf8t/zX/Q/+H/7f/x////////////60CnQJ7AkMC9QEZAjECuQIHA2UC/QEvAQcBWwGfAbMBswGTAIkAQQD//zsAPQA7ADEA/////6n/ov+u/7L/BwD/////////////////////+P/8/////////2MA//////////8lACkACwAHACEACwAXAIsAXwBNAEsAgQCRAG8BT/9V/1v/a/9x/3n/gf97/3v/f/+D/4f/hf+B/3n/Zf9j/2H/W/9T/1P/Vf9Z/13/X/9d/23/i/9F/1H/X/8j///+4/7f/u/+E////vX+7f4B/y3/D/8X/xn/H/8j/zP/Of9H/1H/c/+//6X/Qv/////////5AdcBcwJtAskBBwJHAkUCzQH/AEMB2QHRAXEB9wCDAKEA//////////87AP//////////uf+v/6H/jf8tABsADwANAP//////////7v/8/xkA/////70A/////wkAAQARABkAEQAHAAsAEQAtAHMA7QAdAgECowKzAlkBRf9J/yb/Vv9p/23/b/9t/2n/c/91/3n/e/95/3f/ff99/2n/Wf9t/33/U/9D/0j/Wf9f/4//X/91/xn/Df/3/g//Af/N/gH/Kf83/2z/iv+t/zf/O/8n/yn/Jf8l/zP/M/87/0H/R/9T/3n/mf+v/8P///////////85ApEBFQGJAdEB9wE1AbUAMQGJAUMBAwGhAHMA////////////////////////r/+6/8r/3f9J/6L/6f8YAAAA////////y//g//z//////////////x0AAwADAAMABQAHABsAJQAzAEUALwF7A6cD+QP/AtMBC/+d/rH+U/9n/2f/Zf9p/3H/bf9x/3f/d/+B/3P/ef95/0n/Vf+D/4P/g/+B/0f/U/+J/4n/jf+N/x//5f5n/13/y/69/gv/gf////////////////+T/2X/N/8l/yP/Mf89/z3/Pf9B/1f/Z/97/5f/l//V/zUA/////28BpwDlAP0A/QAFAZMA/////w8BvwB7AP////+9/wEAAQD/////rf+3/7//uf/F/7z/q/99/6T/kf+o/7D/nf+Z/7j/s//O/+b//P////////////////8DAAMAAwAFADEAZwA9AD0A6wDdAg8EzwNRA/kCDf6P/Yn+Rf9j/2f/Z/9v/2//Sf9Y/03/bf9x/3f/d/95/1P/WP99/4n/g/+D/2L/bP+G/4f/gf+D/2v/c/+F/3X/6/4X/7n/p/+1////TwD//////////3j/lf9h/y//I/8d/y//Lf87/0f/Uf9d/1v/Z/+H/5H/TQD//////////////////////////4kAowD/////HwCv/6n/o/+V/5n/lf+z/7T/s//J/6D/cf9t/8//ff+O/6b/r/+o/6T/r//G/9r//////08A/////////////wMAAwADAD8AfwBTAEsAqQBHAnMD4QPXA5EDR/1v/bP9Bf9f/2v/Vv9D/2b/df91/3H/cv9v/3X/c/97/3v/Wf+F/4X/h/9w/17/eP+K/47/kf99//n+Bf9v/8f+0/5W/8f/zf+//////////xkARQD///////+w/6P/Pf8r/yH/Hf8n/0P/Tf9X/2P/X/9n/23/ef+F/3f/gf8nAP//KQD/////KQARAGEA////////qf+d/6n/p//p/8v/u/+7/6z/n/+d/4z/g/+w/9P/ef+J/63/qf+//5v/s//D/8v///8jAFcA/////////////wMAAwADAB0AGwEBAU8AjQDJAaMCYwJTAukBof0V/jP+zP4h/07/T/9S/2//df9v/23/b/9t/3v/df95/33/i/+X/5X/W/9M/zv/ff+K/4n/h/8//xP/Q//7/vH+Y/+7/8f/2f/V/9f//////1EAdQBXACsA/////8H/tf9k/zP/M/8x/x//L/9J/03/Tf9R/0v/Vf9T/1n/Y/9j/1n/Vf9l/////////////////53/n/+j/5f/wf+z/6n/pf+f/53/j/+J/4v/w//b/3f/c/99/77/8f/i/8b/v//N//////8NABEAKwD//////v////////8DACcA/wBdAbEAnQBjAYcBRQFFAYkB+f1E/mT+uP4O/0D/Wf9T/2f/dP9p/3P/d/91/3n/e/97/4n/lP+W/4j/Yv9N/0X/Rf99/43/Z/9F/w//Fv/9/k3/mP/D/9n/4v/b/93//////9cAxQDRAJ0AYwD/////dv9a/0T/Vf8v/zH/M/85/z3/Q/9F/0f/S/9P/0v/S/9P/0v/Sf9N/1f/V////////////6H/k/+N/4//j/+T/53/nf/d/6P/k/+O/5n/zf+m/1X/w/+8/8r/4f/o/9T/w//J////GwAhAP////9dAP//+P/8//////8FADUAhwDfAIEAvwDHAAcBdQF7AVMBkP0i/k/+g/7h/iH/Vv9X/zf/Zf9p/3H/fP93/3D/cv96/4j/lv+Y/4z/aP9P/0H/aP97/3f/U/8v/+3+9f7b/k//r//V/9n/3//d/+P///85ABsBCQEZAeEA7wC9AP//////////of9f/z3/L/83/0H/Of9Z/0n/Rf9J/1H/V/9X/0//Tf9J/0n/Sf9L/0v/R/85/1n/gf95/3X/ff+L/7P/v//Z/6D/hf+E/5X/vf+I/13/5f/S/8L/u//t/87/y///////MQD/////////////+v/8//7///8TAEcAgwAfAZEAwQDFAOMBgQIRAgsCTf0J/h/+Vf75/cT+Lf8Z/wf/IP9V/2f/c/9m/17/ZP90/4L/lP+b/5v/af9R/z3/h/87/4v/Tf8D/wP/Jf81/5//p//R/9//3//f/+H///8zALEAwwHdALMAfQB7AGMARQAhAP//////////W/9R/0X/Sf9T/0v/Rf9J/1H/Rf9T/1X/U/9P/0//S/9L/0n/Rf9L/1X/a/9j/3P/if+b/6H/l/+B/3X/d/9y/2//X/9f/1//x/+6/7z/zv/x/7f/uf///z8AKQD//////v////////////////8rAE8AbwDLALUAawDNAP0AlQENAYUA6/yL/VX9N/6P/tf+If9E/p39l/5V/1z/bP9p/2X/av92/4P/l/+e/53/k/+D/0z/Qf93/4n/j/84/xz/Lf8r/6n/vf/L/9v/4//f//////9LAEMA2wCVADsBxwC5AOEAnwBLAF8APwAjAP///////zT/bf9b/2v/df9T/1P/U/9j/1//Zf9f/1P/Vf9d/1X/V/9P/1X/af9j/3//k/+j/5X/k/93/2f/b/9n/3H/g/9v/3//ff+B/6r/yv/j/9////////////////7//P///xMADQD///////8nAEUAXwCPAIMARwCJAIEAhwBtAJ0Agfwv/cf97/0E/gz+//27/QH+pv4q/17/eP90/3L/b/93/4j/l/+b/5X/kf9q/z3/K/9n/3T/av8u//z+7/44/5r/v//N/9X/4//f//D///93AE8AXwCBAEsBZwHZAOMAkwCbALsApQBVAIEAywD/////OACc/4f/hf95/3P/af9l/3H/a/9v/2v/Zf9j/2P/af9p/2v/a/9t/3P/i/+D/5//qf+P/2v/b/91/4X/vf/H/7//qf+V/6//wf+9/7P/////////////////+P///2kA/////////////y8AVQBVADkAOwBBAEcANwBlAL8BRfzR/Bv9ef1X/XX9//0E/lP+2/5J/1v/Yf9l/2X/df+D/4f/j/+R/5H/aP9B/yP/Xf9i/1z/TP8e/+X+8/5P/53/tP/E/9D/3P/f//////+ZAHMApwDFAFkBSwEjAZ8A+wDDAC0B3QB7AG0AdwB3AP///////9f/tf9y/8v/zv+m/5//m/95/5X/d/+o/47/e/9t/3H/df93/33/j/+i/7T/r/93/3X/c/+F////tf/V/83/t//T/6f/s/+1/83/x/////////8xAP///////28A//////7//v///xUAHwApAC0AQwAtADEAVQBrANUAFPxi/L/8v/xL/W795v0q/nD+9v5C/1P/Xf9s/3T/df95/4T/jf+R/1v/Rf+B/0b/Rv9E/0D/PP8o//H+6/4w/3L/mP+y/87/5v//////OQCrALsApQDvAC0B+wDtALsATwE7ARkBCQGxAHMAawBRAEEAUQD///////////////+2////v////////////5r/tf+M/+X/q/+L/3P/kf/M/9j/zf/k//z/////////NgCt/6//wf/N/83/p/+v/9H/y//F/y8A//////////////////////7//////1MAMwAdAB0ALQAjADEAQwBTAIMA3/sB/MH8rfsA/O783v1g/oH+Hf9L/2D/b/9v/3P/fv+H/4v/if+J/zf/df9e/yT/Hv8k/yT/Mf83/73+yP4S/1b/gv+m/8b/5v//////MQBRAH8AZQCFAG8AlQBdAJUAAQE/AdkBfQFNAY0AZwBzAJsAnwB3AEMAUwAbAP//////////////////KQD/////////////4f//////vf/8//z/4//8////////////SP/V/9n/1f+Y/5b/wP+L/////////7//////////////////TQD///7//////2sAcwBDACUAIwArAGUAWwBRAPEAjfve+yL8evsH+5j8//23/rr+Dv9M/2f/Z/9u/3b/d/97/4v/j/91/3//Xv8q/+3+Bf8V/wH/+f4///D+y/4c/1j/gP+k/8L/4P/2//////8bAEMAIQBHAKcAswBtAKUAnQDRAL8BQQEVAdMABwHTAMkAvwCxAIMA7wBbAK0AiQArAC8AQQBlAFcAjwBhAP////8HAP//////////////////////////DQAJAP///////9f/x///////////////IAD//7P/r/+v////PwD//////////////////3cAgQB3ADMAKwAvAHUAlwBPAN8ATPva+yj8HvxN/On8qP0q/k7+wv43/1f/ZP9q/3H/ef+B/43/gf95/2L/Mv8O/xP/c/9Q/xr/w/4U/y7/bf9u/37/kv+q/8b/3P/u//j///8TABUAMwCpAH0AaQAJATkBzQAHAZMBpQE1AR8BbwFhAWsBYwHzAFcB1QC3AN8AzwC/AJcAtwDDAIEATQBhAD8AQwA1ADUANwAVAP///////////////xsAHwAdABUABwD//9v///////////8nAC0A//////////+F////////////////////////////gQCdAEEAIQApAG0AmQCLAFsAk/sV/F/8efyD/Ov8L/2S/Zn9Sv7c/kn/aP9f/3H/fP9+/4H/f/8W/zD/Cf/3/iz/cP94/3//c/9F/0X/if+S/5r/pv+4/8r/3P/q//T///8RAA8AHwBNAE8AgQC5AFcB1wDNAAsB/QANAb8BwwFjAbUBxwGfASMCWwIFAgEC9wFzAQ8BdwEVAs8BBwHdABcBmwBfAIkAfQBVAEkAPwA7AFEAPwApADEAKwAnACMAGwD///////83AP////9DAP////////////9z////KQD///////////////93AP//VQCFAE0AFQAnAF8AiQCDAFEAW/v1+1z8xfyn/CX9L/1r/Y79GP50/q/+T/9q/3j/gf91/33/W/9r/jH/Mv8w/0z/av9v/3X/ff93/3b/j/+c/6b/sv/A/9D/3v/q//T///8XACsAXwCBAIsAXQDBAL8AjwBjAf0A7wDLADsBKQH3AaMCAQP5AjUCmQJjAvkCAwOzAv0BxQDFAN0AewE/AWUBDwEpAaUBIwHfALUAowB5AJEAgwCDAGMASwBDAD0AIwD/////WwBnAP///////0cA//////////+X////////////KwD///z///////////9dAE8ADwAVAGEAeQB1AG0AIvv5++/7Gfyn/MX8g/zA/Dz9//1P/qP+Lv9c/2n/Z/91/3P/CP+o/iT/TP9U/2f/Z/9r/2//ev+A/4j/l/+g/6z/vP/G/9L/3v/o//L///8XAB0AeQB3AFUAvwCHAI0A4QDzAIUArwC3AMEA8QAhASMBOwFjAXcBtQEBAs8BAQH3AAsBIQE9A+kCdQIvAhkBlQAtAXsB3QEtAoUBRQHNAN0A0wC5ALkAlwBvAH0AoQA1AP////8/ABkA///////////////////L////////////VwD////////4//7///////////8PAGkAawBjAGEAg/pj+vX6Tfs//Nf7N/v1+538K/1e/i3/Vv9X/13/Y/9v/wr/hv6U/jz/Yv9f/2b/ZP9j/3D/ev+E/4z/lf+b/67/v//K/9D/3P/o//b///9HAD0AlQBzAEkArQCDAMUAqwCPAMMA7wAPAVkBfQEHAccBzQHnAqkC8QGbAZcCuwNPA1kD/wK5AikDhwRxAx8CLwF5A7UCiwLjAjUC4QEfAWsBOwE1AZsBVwHDAG0BEQGXAP////+xAM0AVQD/////KwAXAP////+1////////////UQBBACsA/////////P8tAP////8ZAGUAZwBLAGMA
+    </script>
+    <script>
+      "use strict";
+      const width = 120,
+        height = 91;
+      const bytes = Uint8Array.from(
+        atob(document.getElementById("elevation-data").textContent.trim()),
+        (ch) => ch.charCodeAt(0),
+      );
+      const buffer = new DataView(bytes.buffer);
+      const elevations = Int16Array.from({ length: width * height }, (_, i) =>
+        buffer.getInt16(i * 2, true),
+      );
+      const extent = {
+        xmin: -14026252.913791724,
+        xmax: -13580970.611336352,
+        ymin: 6107723.139969357,
+        ymax: 6445391.947430903,
+      };
+      const earth = 6378137;
+      const byId = (id) => document.getElementById(id);
+      const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
+      const at = (x, y) =>
+        elevations[clamp(y, 0, height - 1) * width + clamp(x, 0, width - 1)];
+      function latitudeAt(row) {
+        const northing =
+          extent.ymax - ((row + 0.5) / height) * (extent.ymax - extent.ymin);
+        return (Math.atan(Math.sinh(northing / earth)) * 180) / Math.PI;
+      }
+      function labelLocation(latitude, longitude) {
+        const mx = (earth * longitude * Math.PI) / 180;
+        const my =
+          earth * Math.log(Math.tan(Math.PI / 4 + (latitude * Math.PI) / 360));
+        return [
+          (100 * (mx - extent.xmin)) / (extent.xmax - extent.xmin),
+          (100 * (extent.ymax - my)) / (extent.ymax - extent.ymin),
+        ];
+      }
+      for (const [name, lat, lon, style, angle] of [
+        ["Vancouver Island", 49.17, -124.86, "place", 28],
+        ["Pacific Ocean", 48.32, -125.4, "place sea", -12],
+        ["Strait of Georgia", 49.46, -123.95, "place channel", 29],
+        ["Victoria", 48.43, -123.37, "city", 0],
+        ["Vancouver", 49.28, -123.12, "city", 0],
+      ]) {
+        const mark = document.createElement("span");
+        const [x, y] = labelLocation(lat, lon);
+        mark.textContent = name;
+        mark.className = style;
+        mark.style.left = x + "%";
+        mark.style.top = y + "%";
+        mark.style.setProperty("--angle", angle + "deg");
+        byId("labels").append(mark);
+      }
+      // Each stop is [metres, red, green, blue]. Separate water and land ramps meet at sea level.
+      const stops = [
+        [-1437, 14, 42, 69],
+        [-800, 23, 75, 99],
+        [-350, 40, 109, 129],
+        [-150, 74, 147, 157],
+        [-50, 128, 185, 178],
+        [-1, 185, 215, 193],
+        [0, 113, 151, 108],
+        [150, 148, 169, 114],
+        [450, 180, 177, 128],
+        [850, 195, 171, 127],
+        [1300, 209, 185, 148],
+        [1750, 230, 210, 169],
+        [2205, 248, 239, 204],
+      ];
+      function color(value) {
+        const upper = stops.findIndex((stop) => stop[0] >= value);
+        if (upper <= 0) return (upper === 0 ? stops[0] : stops.at(-1)).slice(1);
+        const lo = stops[upper - 1],
+          hi = stops[upper];
+        const f = (value - lo[0]) / (hi[0] - lo[0]);
+        return [1, 2, 3].map((i) => Math.round(lo[i] + f * (hi[i] - lo[i])));
+      }
+      const lut = Array.from({ length: 3643 }, (_, i) => color(i - 1437));
+      const ramp = (value) =>
+        lut[clamp(Math.round(value) + 1437, 0, lut.length - 1)];
+      const pct = (v) =>
+        v < 0 ? ((v + 1437) / 1437) * 50 : 50 + (v / 2205) * 50;
+      byId("legendBar").style.background =
+        "linear-gradient(to right," +
+        stops
+          .map(([v, r, g, b]) => "rgb(" + [r, g, b] + ") " + pct(v) + "%")
+          .join(",") +
+        ")";
+      // Smooth illumination between cell centres while keeping the signed measurements intact.
+      const slope = Float32Array.from(elevations, (_, i) => {
+        const x = i % width,
+          y = Math.floor(i / width);
+        return (at(x + 1, y) - at(x - 1, y) + at(x, y + 1) - at(x, y - 1)) / 2;
+      });
+      const slopeAt = (x, y) =>
+        slope[clamp(y, 0, height - 1) * width + clamp(x, 0, width - 1)];
+      const cache = new Map();
+      function renderTerrain(style) {
+        const magnification = style === "relief" ? 6 : 1;
+        const w = width * magnification,
+          h = height * magnification;
+        const canvas = byId("terrain");
+        canvas.width = w;
+        canvas.height = h;
+        canvas.style.imageRendering = style === "pixels" ? "pixelated" : "auto";
+        const ctx = canvas.getContext("2d");
+        if (!cache.has(style)) {
+          const image = ctx.createImageData(w, h);
+          for (let j = 0; j < h; j++) {
+            const y = (j + 0.5) / magnification - 0.5,
+              y0 = Math.floor(y),
+              fy = y - y0;
+            for (let i = 0; i < w; i++) {
+              const x = (i + 0.5) / magnification - 0.5,
+                x0 = Math.floor(x),
+                fx = x - x0;
+              const a = at(x0, y0),
+                b = at(x0 + 1, y0),
+                c = at(x0, y0 + 1),
+                d = at(x0 + 1, y0 + 1);
+              const z = (a + (b - a) * fx) * (1 - fy) + (c + (d - c) * fx) * fy;
+              const rgb = ramp(z);
+              let shade = 1;
+              if (style === "relief") {
+                const north =
+                  (1 - fx) * slopeAt(x0, y0) + fx * slopeAt(x0 + 1, y0);
+                const south =
+                  (1 - fx) * slopeAt(x0, y0 + 1) + fx * slopeAt(x0 + 1, y0 + 1);
+                shade += clamp(
+                  ((1 - fy) * north + fy * south) / 1300,
+                  -0.22,
+                  0.2,
+                );
+              }
+              const start = (j * w + i) * 4;
+              for (let k = 0; k < 3; k++)
+                image.data[start + k] = rgb[k] * shade;
+              image.data[start + 3] = 255;
+            }
+          }
+          cache.set(style, image);
+        }
+        ctx.putImageData(cache.get(style), 0, 0);
+        // Geographic graticule at whole degrees. Water and land are sampled on the same grid.
+        ctx.save();
+        ctx.scale(w, h);
+        ctx.strokeStyle = "rgba(18,53,47,.25)";
+        ctx.lineWidth = 0.001;
+        ctx.setLineDash([0.005, 0.005]);
+        ctx.beginPath();
+        for (const lon of [-125, -124, -123]) {
+          const [x] = labelLocation(49, lon);
+          ctx.moveTo(x / 100, 0);
+          ctx.lineTo(x / 100, 1);
+        }
+        const [, y] = labelLocation(49, -124);
+        ctx.moveTo(0, y / 100);
+        ctx.lineTo(1, y / 100);
+        ctx.stroke();
+        ctx.restore();
+        for (const name of ["relief", "pixels"])
+          byId(name).setAttribute("aria-pressed", String(style === name));
+      }
+      for (const name of ["relief", "pixels"])
+        byId(name).onclick = () => renderTerrain(name);
+
+      const targets = [
+        {
+          value: -150,
+          clue: "Try the blue-green water between the island and the mainland.",
+        },
+        {
+          value: 425,
+          clue: "Look inland for a ridge between the green foothills and the tan uplands.",
+        },
+        {
+          value: -600,
+          clue: "The deepest blues lie off the island’s southwest coast.",
+        },
+        {
+          value: 1275,
+          clue: "Look for a pale ridge above the lower, olive-colored slopes.",
+        },
+        {
+          value: -50,
+          clue: "Look for a light teal pixel in the shallow water along the coast.",
+        },
+      ];
+      const number = (n) => Math.abs(n).toLocaleString("en-US");
+      const signed = (n) => (n < 0 ? "−" : n > 0 ? "+" : "") + number(n);
+      let round = 0,
+        total = 0,
+        state = "pick",
+        pick = null;
+      function drawProfile() {
+        const canvas = byId("profile"),
+          row = pick?.y ?? Math.floor(height / 2);
+        byId("latitude").textContent = latitudeAt(row).toFixed(2) + "° N";
+        const w = Math.round(canvas.clientWidth * devicePixelRatio),
+          h = Math.round(canvas.clientHeight * devicePixelRatio);
+        if (!w || !h) return;
+        canvas.width = w;
+        canvas.height = h;
+        const c = canvas.getContext("2d"),
+          sy = (z) => ((2300 - z) / 3800) * h;
+        c.beginPath();
+        c.moveTo(0, sy(0));
+        c.lineTo(w, sy(0));
+        c.strokeStyle = "#8fa59a";
+        c.setLineDash([4, 3]);
+        c.stroke();
+        c.setLineDash([]);
+        c.beginPath();
+        for (let x = 0; x < width; x++) {
+          const px = (x / (width - 1)) * w,
+            py = sy(at(x, row));
+          if (x) c.lineTo(px, py);
+          else c.moveTo(px, py);
+        }
+        c.strokeStyle = "#285a53";
+        c.lineWidth = 1.8 * devicePixelRatio;
+        c.stroke();
+        c.lineTo(w, h);
+        c.lineTo(0, h);
+        c.closePath();
+        c.fillStyle = "#7b9c8066";
+        c.fill();
+        if (pick) {
+          c.beginPath();
+          c.arc(
+            (pick.x / (width - 1)) * w,
+            sy(at(pick.x, row)),
+            3 * devicePixelRatio,
+            0,
+            Math.PI * 2,
+          );
+          c.fillStyle = "#a13c24";
+          c.fill();
+        }
+      }
+      function updateScore() {
+        byId("score").textContent = total + " / 500 pts";
+      }
+      function showRound() {
+        state = "pick";
+        pick = null;
+        byId("pin").hidden = true;
+        const t = targets[round];
+        byId("round").textContent =
+          "Sounding " + (round + 1) + " of " + targets.length;
+        byId("legendBar").style.setProperty("--target", pct(t.value) + "%");
+        byId("target").style.setProperty(
+          "--target-color",
+          "rgb(" + ramp(t.value) + ")",
+        );
+        byId("target").innerHTML =
+          '<span class="target-chip" aria-hidden="true"></span>' +
+          number(t.value) +
+          ' m <span class="target-unit">' +
+          (t.value < 0 ? "below" : "above") +
+          " sea level</span>";
+        byId("hint").textContent = t.clue + " Tap a pixel.";
+        byId("actionText").textContent = "Take sounding";
+        byId("action").disabled = true;
+        updateScore();
+        drawProfile();
+      }
+      function place(x, y) {
+        if (state !== "pick") return;
+        pick = { x: clamp(x, 0, width - 1), y: clamp(y, 0, height - 1) };
+        const pin = byId("pin");
+        pin.hidden = false;
+        pin.style.left = ((pick.x + 0.5) / width) * 100 + "%";
+        pin.style.top = ((pick.y + 0.5) / height) * 100 + "%";
+        byId("action").disabled = false;
+        byId("announce").textContent =
+          "Selected column " + (pick.x + 1) + ", row " + (pick.y + 1) + ".";
+        drawProfile();
+      }
+      byId("board").onclick = (event) => {
+        const bounds = byId("board").getBoundingClientRect();
+        place(
+          Math.floor(((event.clientX - bounds.left) / bounds.width) * width),
+          Math.floor(((event.clientY - bounds.top) / bounds.height) * height),
+        );
+      };
+      byId("board").onkeydown = (event) => {
+        const directions = {
+          ArrowLeft: [-1, 0],
+          ArrowRight: [1, 0],
+          ArrowUp: [0, -1],
+          ArrowDown: [0, 1],
+        };
+        if (event.key in directions) {
+          event.preventDefault();
+          const [dx, dy] = directions[event.key];
+          const step = event.shiftKey ? 5 : 1;
+          place((pick?.x ?? 60) + dx * step, (pick?.y ?? 45) + dy * step);
+        } else if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          if (pick && state === "pick") act();
+          else if (state === "pick") place(60, 45);
+        }
+      };
+      function act() {
+        if (state === "finished") {
+          round = 0;
+          total = 0;
+          showRound();
+        } else if (state === "result") {
+          round++;
+          showRound();
+        } else if (state === "pick" && pick) {
+          const z = at(pick.x, pick.y),
+            error = Math.abs(z - targets[round].value);
+          const points = Math.max(0, 100 - Math.round(error / 5));
+          total += points;
+          updateScore();
+          const last = round === targets.length - 1;
+          state = last ? "finished" : "result";
+          byId("round").textContent = last
+            ? "Survey complete"
+            : "Sounding " + (round + 1) + " result";
+          byId("target").textContent = last
+            ? total + " / 500 pts"
+            : signed(z) + " m";
+          byId("hint").textContent =
+            (last ? "Final pixel " + signed(z) + " m. " : "") +
+            "Target " +
+            signed(targets[round].value) +
+            " m. You were " +
+            number(error) +
+            " m off and earned " +
+            points +
+            " points.";
+          byId("actionText").textContent = last
+            ? "Play again"
+            : "Next sounding";
+        }
+        byId("announce").textContent =
+          byId("round").textContent +
+          ". " +
+          byId("target").textContent +
+          ". " +
+          byId("hint").textContent;
+      }
+      byId("action").onclick = act;
+      byId("notesButton").onclick = () => byId("notes").showModal();
+      for (const btn of document.querySelectorAll("[data-close]"))
+        btn.onclick = () => btn.closest("dialog").close();
+      new ResizeObserver(drawProfile).observe(byId("profile"));
+      renderTerrain("relief");
+      showRound();
+    </script>
+    <!-- The explorer loads the SDK only when opened. The field game has no network dependencies. -->
+    <script>
+      let opening = false,
+        explorerReady = false,
+        sdkPromise;
+      function loadSDK() {
+        if (window.$arcgis && customElements.get("arcgis-map"))
+          return Promise.resolve();
+        if (!sdkPromise)
+          sdkPromise = new Promise((resolve, reject) => {
+            const script = document.createElement("script");
+            script.type = "module";
+            script.src = "https://js.arcgis.com/5.2/";
+            script.onload = resolve;
+            script.onerror = () => {
+              script.remove();
+              sdkPromise = null;
+              reject(new Error("SDK unavailable"));
+            };
+            document.head.append(script);
+          });
+        return sdkPromise;
+      }
+      async function openExplorer() {
+        const dialog = byId("atlas"),
+          host = byId("maphost"),
+          status = byId("mapstatus");
+        if (!dialog.open) dialog.showModal();
+        if (opening || explorerReady) return;
+        opening = true;
+        byId("retry").hidden = true;
+        status.textContent = "Opening the ArcGIS raster…";
+        let slowTimer = setTimeout(() => {
+          status.textContent =
+            "Still loading the online map. You can close this window and keep playing.";
+        }, 9000);
+        try {
+          await loadSDK();
+          const [ArcGISMap, Layer, Block, Extent, TileInfo, reactiveUtils] =
+            await $arcgis.import([
+              "@arcgis/core/Map.js",
+              "@arcgis/core/layers/ImageryTileLayer.js",
+              "@arcgis/core/layers/support/PixelBlock.js",
+              "@arcgis/core/geometry/Extent.js",
+              "@arcgis/core/layers/support/TileInfo.js",
+              "@arcgis/core/core/reactiveUtils.js",
+            ]);
+          const bounds = new Extent({
+            ...extent,
+            spatialReference: { wkid: 3857 },
+          });
+          const pixelBlock = new Block({
+            width,
+            height,
+            pixelType: "s16",
+            pixels: [elevations.slice()],
+          });
+          const sourceLayer = new Layer({
+            title: "Coastal elevation in metres",
+            source: { extent: bounds, pixelBlock },
+          });
+          // Preserve signed metres for identify(). A companion RGB raster uses the game's palette.
+          const channels = [
+            new Uint8Array(elevations.length),
+            new Uint8Array(elevations.length),
+            new Uint8Array(elevations.length),
+          ];
+          elevations.forEach((z, i) => {
+            const rgb = ramp(z);
+            for (let band = 0; band < 3; band++) channels[band][i] = rgb[band];
+          });
+          const layer = new Layer({
+            title: "Coastal elevation",
+            source: {
+              extent: bounds,
+              pixelBlock: new Block({
+                width,
+                height,
+                pixelType: "u8",
+                pixels: channels,
+              }),
+            },
+            interpolation: "nearest",
+            renderer: { type: "raster-stretch", stretchType: "none" },
+          });
+          await Promise.all([sourceLayer.load(), layer.load()]);
+          const mapEl = document.createElement("arcgis-map");
+          mapEl.map = new ArcGISMap({ basemap: null, layers: [layer] });
+          mapEl.extent = bounds.clone().expand(1.06);
+          mapEl.popupDisabled = true;
+          const zoom = document.createElement("arcgis-zoom");
+          zoom.slot = "top-left";
+          mapEl.append(zoom);
+          host.replaceChildren(mapEl);
+          await mapEl.viewOnReady();
+          const view = mapEl.view;
+          view.constraints = {
+            lods: TileInfo.create({ spatialReference: bounds.spatialReference })
+              .lods,
+            snapToZoom: false,
+            rotationEnabled: false,
+            minScale: 12000000,
+            maxScale: 50000,
+          };
+          await view.goTo(bounds.expand(1.06), { animate: false });
+          const lv = await view.whenLayerView(layer);
+          await reactiveUtils.whenOnce(() => !lv.updating);
+          let clickId = 0;
+          view.on("click", async (event) => {
+            const ticket = ++clickId;
+            if (!event.mapPoint || !layer.fullExtent.contains(event.mapPoint)) {
+              status.textContent =
+                "Outside the survey area. Click a colored pixel.";
+              return;
+            }
+            try {
+              const sample = await sourceLayer.identify(event.mapPoint);
+              if (ticket !== clickId) return;
+              const z = sample.value?.[0];
+              status.textContent = Number.isFinite(z)
+                ? "Pixel elevation " +
+                  signed(z) +
+                  " m · " +
+                  event.mapPoint.latitude.toFixed(3) +
+                  "° N, " +
+                  Math.abs(event.mapPoint.longitude).toFixed(3) +
+                  "° W."
+                : "No reading at this location.";
+            } catch {
+              if (ticket === clickId)
+                status.textContent =
+                  "That cell could not be read. Choose another pixel.";
+            }
+          });
+          explorerReady = true;
+          status.textContent =
+            "Pan, zoom or click a colored pixel to read its elevation.";
+        } catch (error) {
+          host.replaceChildren();
+          console.warn("Raster explorer:", error);
+          status.textContent =
+            "The online ArcGIS view could not open. Close to play the embedded chart, or retry.";
+          byId("retry").hidden = false;
+        } finally {
+          clearTimeout(slowTimer);
+          opening = false;
+        }
+      }
+      byId("atlasButton").onclick = openExplorer;
+      byId("retry").onclick = openExplorer;
+    </script>
+  </body>
+</html>
