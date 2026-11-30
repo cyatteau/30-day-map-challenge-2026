@@ -1,0 +1,1161 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#111f2b" />
+    <title>Day 30 | The Last Line Is Yours | One Map That Grows</title>
+    <!-- ArcGIS Maps SDK for JavaScript 5.2. The OSM basemap does not require an API key. -->
+    <script type="module" src="https://js.arcgis.com/5.2/"></script>
+    <style>
+      :root {
+        --bg: #0d1a24;
+        --panel: #142734;
+        --border: #2b4351;
+        --cream: #f3ebd6;
+        --ink: #172c38;
+        --accent: #edbd78;
+        --muted: #adc0ca;
+        --red: #a6483e;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+      }
+      body {
+        font-family:
+          Inter,
+          ui-sans-serif,
+          system-ui,
+          -apple-system,
+          "Segoe UI",
+          sans-serif;
+        background: var(--bg);
+        color: #eff5f5;
+      }
+      button,
+      input,
+      select {
+        font: inherit;
+      }
+      button {
+        cursor: pointer;
+      }
+      button:disabled {
+        cursor: wait;
+        opacity: 0.62;
+      }
+      button:focus-visible,
+      select:focus-visible,
+      input:focus-visible,
+      a:focus-visible {
+        outline: 3px solid var(--accent);
+        outline-offset: 3px;
+      }
+      .app {
+        height: 100dvh;
+        min-height: 560px;
+        display: grid;
+        grid-template-rows: 57px minmax(0, 1fr);
+        overflow: hidden;
+      }
+      .top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 15px;
+        padding: 0 23px;
+        background: #101f2b;
+        border-bottom: 1px solid var(--border);
+      }
+      .brand {
+        font-weight: 850;
+        letter-spacing: 0.13em;
+        font-size: 11px;
+        white-space: nowrap;
+      }
+      .brand span {
+        color: #879ead;
+        font-weight: 600;
+      }
+      .topright {
+        display: flex;
+        gap: 11px;
+        align-items: center;
+      }
+      .done {
+        font-size: 11px;
+        letter-spacing: 0.13em;
+        color: #f3c68b;
+        font-weight: 800;
+      }
+      .nav {
+        background: #1a303d;
+        border: 1px solid #42545e;
+        color: #eef4f4;
+        padding: 8px 10px;
+        border-radius: 7px;
+        max-width: 215px;
+        font-size: 12px;
+      }
+      .body {
+        display: grid;
+        grid-template-columns: 320px minmax(0, 1fr);
+        min-height: 0;
+      }
+      .sidebar {
+        display: flex;
+        flex-direction: column;
+        gap: 13px;
+        padding: 23px 23px 17px;
+        background: linear-gradient(145deg, #183140, #10212d);
+        border-right: 1px solid #344650;
+        overflow-y: auto;
+      }
+      .kicker,
+      .sectionhead,
+      .eyebrow {
+        font-size: 10px;
+        letter-spacing: 0.13em;
+        text-transform: uppercase;
+        font-weight: 900;
+      }
+      .kicker {
+        color: #eec486;
+      }
+      .kicker i {
+        display: inline-block;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #edb973;
+        margin-right: 8px;
+      }
+      h1 {
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: clamp(32px, 3vw, 43px);
+        font-weight: 600;
+        letter-spacing: -0.045em;
+        line-height: 1.03;
+        margin: 0;
+      }
+      h1 em {
+        color: #edc18a;
+        font-style: italic;
+      }
+      .intro {
+        font-size: 13px;
+        color: #c0ccd3;
+        line-height: 1.52;
+        margin: 0;
+      }
+      .steps {
+        border-top: 1px solid var(--border);
+        border-bottom: 1px solid var(--border);
+        padding: 14px 0;
+        display: grid;
+        gap: 9px;
+      }
+      .steps div {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+        color: #dce6e9;
+        font-size: 12px;
+        line-height: 1.35;
+      }
+      .steps b {
+        flex: none;
+        color: var(--accent);
+        font-size: 11px;
+      }
+      .group {
+        display: grid;
+        gap: 7px;
+      }
+      .sectionhead {
+        color: #b3c5ce;
+      }
+      .field {
+        width: 100%;
+        background: #091924;
+        border: 1px solid #385363;
+        border-radius: 7px;
+        color: #edf4f4;
+        padding: 10px 11px;
+        font-size: 12px;
+        min-height: 38px;
+      }
+      .field::placeholder {
+        color: #839eac;
+      }
+      .primary {
+        background: #f0c487;
+        color: #182833;
+        border: 0;
+        border-radius: 8px;
+        min-height: 43px;
+        padding: 10px 14px;
+        font-size: 12px;
+        font-weight: 900;
+        letter-spacing: 0.025em;
+      }
+      .primary:hover {
+        background: #ffd9a4;
+      }
+      .twobtn {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      .secondary {
+        background: #1b3544;
+        color: #e3eeef;
+        border: 1px solid #446073;
+        border-radius: 7px;
+        min-height: 37px;
+        padding: 8px 9px;
+        font-size: 11px;
+        font-weight: 750;
+      }
+      .secondary:hover {
+        background: #29485a;
+      }
+      .check {
+        font-size: 12px;
+        display: flex;
+        gap: 8px;
+        color: #d6e2e7;
+        align-items: center;
+        cursor: pointer;
+      }
+      .check input {
+        accent-color: #efbf7b;
+        width: 15px;
+        height: 15px;
+      }
+      .microinfo {
+        margin-top: auto;
+        border-top: 1px solid var(--border);
+        padding-top: 12px;
+        color: #b1c4cc;
+        font-size: 11px;
+        line-height: 1.52;
+      }
+      .microinfo strong {
+        color: #e6c18e;
+        font-size: 10px;
+        letter-spacing: 0.08em;
+      }
+      .microinfo a {
+        color: #f4d29c;
+      }
+      .status {
+        font-size: 11px;
+        color: #e7c591;
+        line-height: 1.38;
+        min-height: 15px;
+      }
+      .work {
+        padding: 16px;
+        min-width: 0;
+        min-height: 0;
+        display: grid;
+        grid-template-columns: minmax(0, 1.2fr) minmax(285px, 0.76fr);
+        gap: 14px;
+        background: radial-gradient(circle at 75% 20%, #213544, #0d1b27 70%);
+      }
+      .mapcol,
+      .previewcol {
+        min-width: 0;
+        min-height: 0;
+        display: grid;
+        grid-template-rows: 36px minmax(0, 1fr);
+      }
+      .stagebar {
+        display: flex;
+        gap: 10px;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0 4px;
+        color: #d4e2e6;
+      }
+      .stagebar strong {
+        font-size: 11px;
+        letter-spacing: 0.09em;
+      }
+      .stagebar small {
+        font-size: 10px;
+        color: #a0bbc7;
+      }
+      .pill {
+        border: 1px solid #557084;
+        border-radius: 30px;
+        padding: 4px 9px;
+        font-size: 10px;
+        color: #f3c687;
+        white-space: nowrap;
+      }
+      .mapframe {
+        position: relative;
+        border: 1px solid #3d5a65;
+        border-radius: 10px;
+        min-height: 0;
+        overflow: hidden;
+        background: #dfd6c2;
+      }
+      arcgis-map {
+        width: 100%;
+        height: 100%;
+        display: block;
+        filter: grayscale(1) sepia(0.44) saturate(0.66) contrast(0.91);
+      }
+      .mapframe.digital arcgis-map {
+        filter: none;
+      }
+      .mapframe:after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        opacity: 0.14;
+        background: repeating-linear-gradient(
+          0deg,
+          transparent 0 30px,
+          #715f42 31px 31.5px
+        );
+      }
+      .stamp {
+        position: absolute;
+        bottom: 18px;
+        left: 18px;
+        z-index: 2;
+        background: #f4ead9e6;
+        border: 1px solid #9e8060;
+        color: #47382e;
+        padding: 11px 13px;
+        border-radius: 4px;
+        transform: rotate(-2deg);
+        font-family: Georgia, serif;
+        box-shadow: 0 4px 12px #0002;
+        pointer-events: none;
+      }
+      .stamp strong {
+        font-size: 20px;
+        line-height: 1;
+      }
+      .stamp div {
+        font-size: 10px;
+        letter-spacing: 0.16em;
+        margin-top: 6px;
+      }
+      .maptools {
+        position: absolute;
+        top: 15px;
+        left: 15px;
+        z-index: 3;
+        display: flex;
+        gap: 6px;
+      }
+      .maptools button {
+        background: #f5ead7ed;
+        color: #4c382d;
+        border: 1px solid #bca88b;
+        border-radius: 5px;
+        padding: 8px 9px;
+        font-size: 10px;
+        font-weight: 800;
+      }
+      .maptools button.active {
+        background: #ad4f42;
+        color: white;
+        border-color: #ad4f42;
+      }
+      .previewframe {
+        container-type: size;
+        min-height: 0;
+        min-width: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 13px;
+        background: #1d323c;
+        border: 1px solid #3e5660;
+        border-radius: 10px;
+        overflow: hidden;
+      }
+      .paper {
+        position: relative;
+        aspect-ratio: 1500/1900;
+        height: auto;
+        width: min(100%, 78.95cqh);
+        max-height: 100%;
+        background: linear-gradient(120deg, #eae1c7, #f8f0dd 50%, #ede1c6);
+        box-shadow:
+          7px 8px 0 #0004,
+          0 15px 55px #0006;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+      }
+      .paper:before {
+        content: "";
+        position: absolute;
+        inset: 4.7%;
+        border: 2px solid #b7a58a;
+        pointer-events: none;
+      }
+      .paper-empty {
+        text-align: center;
+        color: #74634b;
+        padding: 17px;
+        z-index: 1;
+        display: grid;
+        justify-items: center;
+        gap: 14px;
+      }
+      .paper-empty .drawing {
+        font:
+          italic 31px/1.1 Georgia,
+          serif;
+        color: #614634;
+      }
+      .paper-empty small {
+        max-width: 180px;
+        font-size: 11px;
+        line-height: 1.6;
+      }
+      .paper-empty .pen {
+        font-size: 45px;
+      }
+      #previewImage {
+        display: none;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        position: relative;
+        z-index: 2;
+      }
+      .paper.has-image #previewImage {
+        display: block;
+      }
+      .paper.has-image .paper-empty {
+        display: none;
+      }
+      #printHost {
+        display: none;
+      }
+      @media (max-width: 1050px) {
+        .body {
+          grid-template-columns: 290px minmax(0, 1fr);
+        }
+        .sidebar {
+          padding: 17px;
+          gap: 10px;
+        }
+        .work {
+          grid-template-columns: minmax(0, 1fr) minmax(210px, 0.65fr);
+          padding: 9px;
+          gap: 9px;
+        }
+      }
+      @media (max-width: 730px) {
+        .app {
+          min-height: 100dvh;
+          height: auto;
+          overflow: visible;
+          grid-template-rows: auto auto;
+        }
+        .top {
+          min-height: 57px;
+          flex-wrap: wrap;
+          padding: 10px 14px;
+        }
+        .brand span {
+          display: none;
+        }
+        .body {
+          grid-template-columns: 1fr;
+        }
+        .sidebar {
+          overflow: visible;
+          padding: 18px;
+        }
+        .microinfo {
+          margin-top: 0;
+        }
+        .work {
+          min-height: 900px;
+          grid-template-columns: 1fr;
+          grid-template-rows: minmax(350px, 460px) minmax(400px, 550px);
+        }
+        .mapcol,
+        .previewcol {
+          min-height: 0;
+        }
+        .previewframe {
+          padding: 15px;
+        }
+        .paper {
+          width: min(100%, 390px);
+          height: auto;
+          max-height: 95%;
+        }
+      }
+      @media print {
+        @page {
+          size: letter portrait;
+          margin: 0;
+        }
+        html,
+        body {
+          background: white !important;
+          height: auto !important;
+          margin: 0 !important;
+        }
+        .app {
+          display: none !important;
+        }
+        #printHost {
+          display: flex !important;
+          align-items: center;
+          justify-content: center;
+          width: 100%;
+          height: 100vh;
+        }
+        #printHost img {
+          width: 100%;
+          height: 100%;
+          object-fit: contain;
+          display: block;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <header class="top">
+        <div class="brand">
+          ONE MAP THAT GROWS <span> / 30 DAY MAP CHALLENGE 2026</span>
+        </div>
+        <div class="topright">
+          <span class="done">30 / 30 · THE FINALE</span
+          ><select class="nav" aria-label="Open another day" id="dayNav">
+            <option value="">Explore a day…</option>
+            <option value="day24.html">Days 1–24 · Archive</option>
+            <option value="day25.html">Day 25 · Is this a map?</option>
+            <option value="day26.html">Day 26 · Water</option>
+            <option value="day27.html">Day 27 · New tool</option>
+            <option value="day28.html">Day 28 · Feeling</option>
+            <option value="day29.html">Day 29 · Raster</option>
+            <option value="day30.html" selected>Day 30 · Pen & paper</option>
+          </select>
+        </div>
+      </header>
+      <div class="body">
+        <aside class="sidebar">
+          <div class="kicker"><i></i> DAY 30 / PEN &amp; PAPER</div>
+          <h1>The last line<br />is <em>yours.</em></h1>
+          <p class="intro">
+            Thirty days of digital maps. For the last one, make something you
+            can actually hold. Sketch a route, print a field map, and finish it
+            in ink.
+          </p>
+          <div class="steps">
+            <div><b>01</b> Choose a place and explore the map.</div>
+            <div>
+              <b>02</b> Use the sketch tools to draw, or leave it blank.
+            </div>
+            <div>
+              <b>03</b> Print the field sheet and add your own pen-and-paper
+              details.
+            </div>
+          </div>
+          <div class="group">
+            <label class="sectionhead" for="place">YOUR PLACE</label
+            ><select class="field" id="place">
+              <option value="nyc">New York City, USA</option>
+              <option value="alexandria">Alexandria, Virginia, USA</option>
+              <option value="paris">Paris, France</option>
+              <option value="tokyo">Tokyo, Japan</option>
+            </select>
+          </div>
+          <div class="group">
+            <label class="sectionhead" for="mapTitle"
+              >TITLE ON YOUR PAPER MAP</label
+            ><input
+              class="field"
+              maxlength="55"
+              id="mapTitle"
+              value="A map worth keeping"
+            />
+          </div>
+          <div class="twobtn">
+            <button class="secondary" id="demo">✎ Try an example</button
+            ><button class="secondary" id="clear">↺ Clear sketches</button>
+          </div>
+          <label class="check"
+            ><input type="checkbox" id="includeInk" checked /> Include digital
+            sketches on paper</label
+          >
+          <button class="primary" id="make">✦ Make my paper map</button>
+          <div class="twobtn">
+            <button class="secondary" id="download">↓ Save PNG</button
+            ><button class="secondary" id="print">▤ Print sheet</button>
+          </div>
+          <div class="status" id="status" role="status" aria-live="polite">
+            Loading the map…
+          </div>
+          <div class="microinfo">
+            <strong>SDK 5.2 SPOTLIGHT · SKETCHLAYER (BETA)</strong><br /><code
+              >arcgis-sketch</code
+            >
+            draws into <code>SketchLayer</code>. The map component's
+            <code>takeScreenshot()</code> makes a printable keepsake. The
+            OpenStreetMap basemap needs no API key.
+            <a
+              href="https://developers.arcgis.com/javascript/latest/sample-code/layers-sketchlayer/"
+              target="_blank"
+              rel="noopener"
+              >SDK example ↗</a
+            >
+          </div>
+        </aside>
+        <main class="work">
+          <section
+            class="mapcol"
+            aria-label="Interactive map and drawing tools"
+          >
+            <div class="stagebar">
+              <strong>01 / DIGITAL CANVAS</strong
+              ><small>Draw with the Sketch toolbar ↗</small>
+            </div>
+            <div class="mapframe" id="mapframe">
+              <arcgis-map
+                id="map"
+                basemap="osm"
+                center="-73.985,40.748"
+                zoom="12"
+              >
+                <arcgis-sketch
+                  id="sketch"
+                  slot="top-right"
+                  creation-mode="update"
+                  default-graphics-layer-disabled
+                  show-create-tools-freehand-polyline
+                  show-create-tools-text
+                ></arcgis-sketch>
+              </arcgis-map>
+              <div class="maptools">
+                <button id="paperLook" class="active" aria-pressed="true">
+                  PAPER LOOK</button
+                ><button id="digitalLook" aria-pressed="false">
+                  DIGITAL LOOK
+                </button>
+              </div>
+              <div class="stamp">
+                <strong>30 days.<br />One map.</strong>
+                <div>THE FINAL CHAPTER · 2026</div>
+              </div>
+            </div>
+          </section>
+          <section class="previewcol" aria-label="Printable paper map preview">
+            <div class="stagebar">
+              <strong>02 / PAPER FIELD SHEET</strong
+              ><span class="pill">PRINT &amp; FINISH BY HAND</span>
+            </div>
+            <div class="previewframe">
+              <div class="paper" id="paper">
+                <div class="paper-empty">
+                  <div class="pen">✎</div>
+                  <div class="drawing">Your map<br />starts here.</div>
+                  <small
+                    >Click “Make my paper map” to create a printable sheet from
+                    the map at left.</small
+                  >
+                </div>
+                <img
+                  id="previewImage"
+                  alt="Generated paper field map with printable notes area"
+                />
+              </div>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+    <div id="printHost" aria-hidden="true"><img id="printImage" alt="" /></div>
+    <script type="module">
+      const $ = (s) => document.querySelector(s);
+      const status = (message) => {
+        $("#status").textContent = message;
+      };
+      const locations = {
+        nyc: {
+          label: "NEW YORK CITY",
+          center: [-73.985, 40.748],
+          zoom: 12,
+          route: [
+            [-74.004, 40.723],
+            [-73.994, 40.733],
+            [-73.985, 40.744],
+            [-73.977, 40.758],
+            [-73.97, 40.771],
+          ],
+        },
+        alexandria: {
+          label: "ALEXANDRIA, VIRGINIA",
+          center: [-77.055, 38.805],
+          zoom: 13,
+          route: [
+            [-77.074, 38.789],
+            [-77.068, 38.796],
+            [-77.056, 38.805],
+            [-77.049, 38.813],
+            [-77.043, 38.826],
+          ],
+        },
+        paris: {
+          label: "PARIS",
+          center: [2.345, 48.858],
+          zoom: 12,
+          route: [
+            [2.305, 48.851],
+            [2.326, 48.859],
+            [2.342, 48.862],
+            [2.362, 48.868],
+            [2.387, 48.881],
+          ],
+        },
+        tokyo: {
+          label: "TOKYO",
+          center: [139.751, 35.683],
+          zoom: 12,
+          route: [
+            [139.711, 35.663],
+            [139.728, 35.675],
+            [139.744, 35.686],
+            [139.762, 35.695],
+            [139.778, 35.711],
+          ],
+        },
+      };
+      let mapReady = false,
+        sketchLayer,
+        sketch,
+        mapEl,
+        Graphic;
+      let rendering = false,
+        lastCanvas = null,
+        currentKey = "nyc";
+
+      $("#dayNav").addEventListener("change", (event) => {
+        if (event.target.value && event.target.value !== "day30.html")
+          window.location.href = event.target.value;
+      });
+      $("#paperLook").addEventListener("click", () => setMapLook(false));
+      $("#digitalLook").addEventListener("click", () => setMapLook(true));
+      function setMapLook(digital) {
+        $("#mapframe").classList.toggle("digital", digital);
+        $("#paperLook").classList.toggle("active", !digital);
+        $("#digitalLook").classList.toggle("active", digital);
+        $("#paperLook").setAttribute("aria-pressed", String(!digital));
+        $("#digitalLook").setAttribute("aria-pressed", String(digital));
+      }
+      $("#place").addEventListener("change", async (event) => {
+        currentKey = event.target.value;
+        lastCanvas = null;
+        if (mapReady) {
+          try {
+            await mapEl.view.goTo(
+              {
+                center: locations[currentKey].center,
+                zoom: locations[currentKey].zoom,
+              },
+              { duration: 450 },
+            );
+          } catch (error) {
+            console.warn(error);
+          }
+        }
+        status("Map moved. Sketch, then make a new paper map.");
+      });
+      $("#mapTitle").addEventListener("input", () => {
+        lastCanvas = null;
+      });
+      $("#includeInk").addEventListener("change", () => {
+        lastCanvas = null;
+      });
+      $("#demo").addEventListener("click", addExample);
+      $("#clear").addEventListener("click", async () => {
+        if (!mapReady) return status("The mapping engine is still loading.");
+        try {
+          await sketch.cancel();
+        } catch (error) {
+          console.debug(error);
+        }
+        sketchLayer.graphics.removeAll();
+        lastCanvas = null;
+        status("Sketches cleared. Your paper map is a fresh canvas.");
+      });
+      $("#make").addEventListener("click", () => makeSheet(false));
+      $("#download").addEventListener("click", async () => {
+        const canvas = await makeSheet();
+        if (!canvas) return;
+        const anchor = document.createElement("a");
+        anchor.download = "day30-the-last-line-is-yours.png";
+        anchor.href = canvas.toDataURL("image/png");
+        document.body.append(anchor);
+        anchor.click();
+        anchor.remove();
+        status("Saved! Now add your pen-and-paper details.");
+      });
+      $("#print").addEventListener("click", async () => {
+        const canvas = await makeSheet();
+        if (!canvas) return;
+        $("#printImage").src = canvas.toDataURL("image/png");
+        await new Promise((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(resolve)),
+        );
+        window.print();
+        status("Printed? Finish your map by hand and photograph the result!");
+      });
+
+      // The ArcGIS 5.2 Sketch component lets people draw into a SketchLayer (beta).
+      async function initialize() {
+        try {
+          const [SketchLayer, WebMap, GraphicClass] = await $arcgis.import([
+            "@arcgis/core/layers/SketchLayer.js",
+            "@arcgis/core/WebMap.js",
+            "@arcgis/core/Graphic.js",
+          ]);
+          Graphic = GraphicClass;
+          sketchLayer = new SketchLayer({ title: "Ink on the map" });
+          mapEl = $("#map");
+          sketch = $("#sketch");
+          await mapEl.componentOnReady();
+          mapEl.map = new WebMap({ basemap: "osm", layers: [sketchLayer] });
+          await mapEl.viewOnReady();
+          await sketch.componentOnReady();
+          sketch.layer = sketchLayer;
+          sketch.availableCreateTools = [
+            "freehandPolyline",
+            "point",
+            "polyline",
+            "polygon",
+            "text",
+          ];
+          sketch.showCreateToolsFreehandPolyline = true;
+          sketch.showCreateToolsText = true;
+          sketch.addEventListener("arcgisCreate", ({ detail }) => {
+            if (detail?.state === "complete") {
+              lastCanvas = null;
+              status("Ink added! Make your paper map whenever you're ready.");
+            }
+          });
+          sketch.addEventListener("arcgisUpdate", ({ detail }) => {
+            if (detail?.state === "complete") {
+              lastCanvas = null;
+              status("Sketch updated.");
+            }
+          });
+          mapReady = true;
+          status("Ready! Draw with the top-right toolbar, or try an example.");
+        } catch (error) {
+          console.error("SDK initialization failed", error);
+          status(
+            "Map didn't load. Paper sheets can still be made with a blank mapping grid.",
+          );
+        }
+      }
+
+      function addExample() {
+        if (!mapReady)
+          return status("Map is still loading. Try again once it's ready.");
+        const route = locations[currentKey].route;
+        sketchLayer.graphics.removeAll();
+        sketchLayer.graphics.add(
+          new Graphic({
+            geometry: {
+              type: "polyline",
+              paths: [route],
+              spatialReference: { wkid: 4326 },
+            },
+            symbol: {
+              type: "simple-line",
+              color: [157, 62, 52, 1],
+              width: 4,
+              style: "solid",
+            },
+            attributes: { title: "Example ink trail (illustrative)" },
+          }),
+        );
+        for (const index of [0, route.length - 1]) {
+          sketchLayer.graphics.add(
+            new Graphic({
+              geometry: {
+                type: "point",
+                longitude: route[index][0],
+                latitude: route[index][1],
+              },
+              symbol: {
+                type: "simple-marker",
+                style: "circle",
+                size: index === 0 ? 13 : 18,
+                color: [244, 197, 130, 1],
+                outline: { color: [123, 52, 43, 1], width: 2.5 },
+              },
+              attributes: { title: index === 0 ? "Start" : "Finish" },
+            }),
+          );
+        }
+        lastCanvas = null;
+        status(
+          "Example ink trail added. It's illustrative, not an actual route. Make your paper map!",
+        );
+      }
+
+      function wait(ms) {
+        return new Promise((resolve) => setTimeout(resolve, ms));
+      }
+      async function loadImage(src) {
+        return new Promise((resolve, reject) => {
+          const i = new Image();
+          i.onload = () => resolve(i);
+          i.onerror = reject;
+          i.src = src;
+        });
+      }
+
+      async function makeSheet() {
+        if (rendering) return null;
+        rendering = true;
+        $("#make").disabled = true;
+        status("Making your paper field sheet…");
+        let screenshot = null;
+        let originallyVisible = true;
+        try {
+          if (mapReady) {
+            originallyVisible = sketchLayer.visible;
+            if (!$("#includeInk").checked) {
+              sketchLayer.visible = false;
+              await wait(220); // Wait for the map to redraw without digital ink.
+            }
+            try {
+              const grab = await mapEl.takeScreenshot({ format: "png" });
+              screenshot = await loadImage(grab.dataUrl);
+            } catch (error) {
+              console.warn(
+                "Screenshot failed. Using printable grid fallback.",
+                error,
+              );
+            }
+          }
+          const canvas = drawFieldSheet(screenshot);
+          lastCanvas = canvas;
+          const url = canvas.toDataURL("image/png");
+          $("#previewImage").src = url;
+          $("#paper").classList.add("has-image");
+          $("#printImage").src = url;
+          status(
+            screenshot
+              ? "Your paper map is ready! Save or print it."
+              : "Paper grid ready. The basemap screenshot could not be captured.",
+          );
+          return canvas;
+        } catch (error) {
+          console.error(error);
+          status("Couldn't create the sheet: " + (error.message || error));
+          return null;
+        } finally {
+          if (mapReady) sketchLayer.visible = originallyVisible;
+          rendering = false;
+          $("#make").disabled = false;
+        }
+      }
+
+      // Compose an actual print-ready map with Canvas 2D and the SDK screenshot.
+      function drawFieldSheet(mapImage) {
+        const W = 1500,
+          H = 1900,
+          canvas = document.createElement("canvas");
+        canvas.width = W;
+        canvas.height = H;
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#f3ead3";
+        ctx.fillRect(0, 0, W, H);
+        // Tiny speckles make the printable sheet feel like lightly textured paper.
+        for (let n = 0; n < 3600; n++) {
+          const x = (n * 4597.21) % W,
+            y = (n * 2347.91) % H;
+          ctx.fillStyle = n % 4 === 0 ? "#91745418" : "#fff7e229";
+          ctx.fillRect(x, y, n % 6 ? 1 : 2, n % 7 ? 1 : 2);
+        }
+        const line = (x1, y1, x2, y2, c = "#8c735e", w = 2) => {
+          ctx.strokeStyle = c;
+          ctx.lineWidth = w;
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+        };
+        ctx.strokeStyle = "#907a5a";
+        ctx.lineWidth = 3;
+        ctx.strokeRect(70, 69, 1360, 1760);
+        ctx.strokeStyle = "#beaf93";
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(84, 84, 1332, 1732);
+        ctx.textAlign = "left";
+        ctx.fillStyle = "#9b4b3c";
+        ctx.font = "700 28px Arial,sans-serif";
+        ctx.fillText("THE 30 DAY MAP CHALLENGE  /  2026", 124, 154);
+        ctx.textAlign = "right";
+        ctx.fillStyle = "#5e4f40";
+        ctx.font = "700 26px Arial,sans-serif";
+        ctx.fillText("30 / 30", 1373, 154);
+        ctx.textAlign = "left";
+        const title = (
+          $("#mapTitle").value.trim() || "A map worth keeping"
+        ).slice(0, 55);
+        ctx.fillStyle = "#2f3c37";
+        let fontSize = 78;
+        do {
+          ctx.font = `italic ${fontSize}px Georgia,serif`;
+          fontSize -= 2;
+        } while (ctx.measureText(title).width > 1230 && fontSize > 35);
+        ctx.fillText(title, 122, 255);
+        line(123, 286, 1376, 286, "#85715c", 2);
+        ctx.font = "700 23px Arial,sans-serif";
+        ctx.fillStyle = "#9f513e";
+        ctx.fillText(
+          locations[currentKey].label + "  /  FIELD NOTES",
+          125,
+          330,
+        );
+        ctx.textAlign = "right";
+        ctx.fillStyle = "#665742";
+        ctx.fillText("PEN & PAPER", 1372, 330);
+        ctx.textAlign = "left";
+        const bx = 125,
+          by = 372,
+          bw = 1250,
+          bh = 890;
+        ctx.fillStyle = "#e6ddc5";
+        ctx.fillRect(bx, by, bw, bh);
+        if (mapImage) {
+          // Crop the live map screenshot to the field sheet's portrait-ish map window.
+          const target = bw / bh,
+            source = mapImage.width / mapImage.height;
+          let sx = 0,
+            sy = 0,
+            sw = mapImage.width,
+            sh = mapImage.height;
+          if (source > target) {
+            sw = mapImage.height * target;
+            sx = (mapImage.width - sw) / 2;
+          } else {
+            sh = mapImage.width / target;
+            sy = (mapImage.height - sh) / 2;
+          }
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(bx, by, bw, bh);
+          ctx.clip();
+          ctx.filter = "grayscale(1) sepia(.53) contrast(.82) brightness(1.10)";
+          ctx.drawImage(mapImage, sx, sy, sw, sh, bx, by, bw, bh);
+          ctx.filter = "none";
+          ctx.fillStyle = "#faefd31d";
+          ctx.fillRect(bx, by, bw, bh);
+          ctx.restore();
+        } else {
+          ctx.strokeStyle = "#ac9a7d80";
+          ctx.lineWidth = 1.5;
+          for (let x = bx + 50; x < bx + bw; x += 50)
+            line(x, by, x, by + bh, "#ac9a7d55", 1);
+          for (let y = by + 50; y < by + bh; y += 50)
+            line(bx, y, bx + bw, y, "#ac9a7d55", 1);
+          ctx.fillStyle = "#84745e";
+          ctx.font = "italic 38px Georgia,serif";
+          ctx.textAlign = "center";
+          ctx.fillText(
+            "Your blank cartographic canvas",
+            bx + bw / 2,
+            by + bh / 2,
+          );
+          ctx.textAlign = "left";
+        }
+        ctx.strokeStyle = "#796b55";
+        ctx.lineWidth = 3;
+        ctx.strokeRect(bx, by, bw, bh);
+        // North arrow and a handwritten-looking annotation prompt.
+        ctx.fillStyle = "#f4e6c6d9";
+        ctx.fillRect(1260, 400, 87, 108);
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#533d30";
+        ctx.font = "700 29px Georgia,serif";
+        ctx.fillText("N", 1304, 434);
+        ctx.beginPath();
+        ctx.moveTo(1304, 444);
+        ctx.lineTo(1289, 483);
+        ctx.lineTo(1304, 474);
+        ctx.lineTo(1319, 483);
+        ctx.closePath();
+        ctx.fill();
+        ctx.textAlign = "left";
+        ctx.fillStyle = "#f3e8cde0";
+        ctx.fillRect(143, 1204, 364, 41);
+        ctx.fillStyle = "#6f5b43";
+        ctx.font = "italic 22px Georgia,serif";
+        ctx.fillText("draw here  •  circle  •  connect", 155, 1232);
+        ctx.fillStyle = "#706452";
+        ctx.font = "18px Arial,sans-serif";
+        ctx.fillText(
+          "Basemap © OpenStreetMap contributors  /  openstreetmap.org/copyright",
+          126,
+          1298,
+        );
+        ctx.fillStyle = "#8a4537";
+        ctx.font = "700 27px Arial,sans-serif";
+        ctx.fillText("THE STORY BEHIND THIS MAP", 126, 1340);
+        ctx.font = "italic 23px Georgia,serif";
+        ctx.fillStyle = "#796e5a";
+        ctx.fillText(
+          "What matters here? Where would you go? What would you change?",
+          126,
+          1381,
+        );
+        for (let y = 1445; y <= 1680; y += 47)
+          line(126, y, 1373, y, "#a38f7280", 1.5);
+        ctx.fillStyle = "#9a4b3e";
+        ctx.font = "700 22px Arial,sans-serif";
+        ctx.fillText("ONE MAP THAT GROWS", 126, 1754);
+        ctx.textAlign = "right";
+        ctx.fillStyle = "#5e5344";
+        ctx.font = "italic 23px Georgia,serif";
+        ctx.fillText("30 days. One map. Your story.", 1373, 1754);
+        ctx.textAlign = "left";
+        const ticks = 30,
+          start = 129,
+          width = 1244;
+        for (let n = 1; n <= ticks; n++) {
+          const x = start + ((n - 1) * width) / (ticks - 1);
+          ctx.fillStyle = n === 30 ? "#98483e" : "#a99a7e";
+          ctx.beginPath();
+          ctx.arc(x, 1791, n === 30 ? 8 : 3.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.font = "700 15px Arial,sans-serif";
+        ctx.fillStyle = "#98483e";
+        ctx.textAlign = "right";
+        ctx.fillText("FIN.", 1375, 1811);
+        return canvas;
+      }
+      initialize();
+    </script>
+  </body>
+</html>
