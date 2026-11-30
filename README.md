@@ -24,7 +24,7 @@ Each HTML file contains the complete application as of that day, including all p
 | 26 | Water: The Disappearing Sea | [HTML](./day26.html)|
 | 27 | New Tool: The Billion People Challenge | [HTML](./day27.html) |
 | 28 | Senses / Feeling: Postmarked | [HTML](./day28.html)|
-| 29 | Coming soon | |
+| 29 | Raster: Soundings | [HTML](./day29.html) |
 | 30 | Coming soon | |
 
 ## 🛠️ Technologies
