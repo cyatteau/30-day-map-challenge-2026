@@ -23,7 +23,7 @@ Each HTML file contains the complete application as of that day, including all p
 | 25 | Draw It From Memory | [HTML](./day25.html)|
 | 26 | Water: The Disappearing Sea | [HTML](./day26.html)|
 | 27 | New Tool: The Billion People Challenge | [HTML](./day27.html) |
-| 28 | Coming soon | |
+| 28 | Senses / Feeling: Postmarked | [HTML](./day28.html)|
 | 29 | Coming soon | |
 | 30 | Coming soon | |
 
