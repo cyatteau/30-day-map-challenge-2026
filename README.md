@@ -62,15 +62,11 @@ The SDK column identifies the API, component or development technique explored; 
 
 ## 📸 Map gallery
 
-<!-- Add original screenshots or GIFs to screenshots/ using filenames day01.png through day30.png. Uncomment these gallery rows only after the corresponding assets are committed. Add more rows for the remaining days. The commented markup intentionally avoids broken images. -->
-
-<!--
 | Day 05: Seeing the Light | Day 13: Draw Your Connections | Day 17: After Dark, the Web Glows |
 | :---: | :---: | :---: |
-| ![Sunlight and shadow duration](GIFs/day05.gif) | ![Interactive connection drawing](GIFs/day13.gif) | ![Illuminated 3D scene](GIFs/day17.gif) |
+| ![Sunlight and shadow duration](GIFS/day05.gif) | ![Interactive connection drawing](GIFS/day13.gif) | ![Illuminated 3D scene](GIFS/day17.gif) |
 | Day 20: Hex Appeal | Day 25: Draw It From Memory | Day 29: Soundings |
-| ![Noise reports aggregated into hexagons](GIFs/day20.gif) | ![Geographic drawing game](GIFs/day25.gif) | ![Raster elevation game](GIFs/day29.gif) |
--->
+| ![Noise reports aggregated into hexagons](GIFS/day20.gif) | ![Geographic drawing game](GIFS/day25.gif) | ![Raster elevation game](GIFS/day29.gif) |
 
 ## 🧰 Explore by developer topic
 
