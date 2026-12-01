@@ -54,11 +54,11 @@ The SDK column identifies the API, component or development technique explored; 
 | 23 | Senses: Taste | The City You Can Taste | `CIMPointSymbol` halo support | [HTML](day23.html) |   |
 | 24 | Network | The Network Effect | `FeatureFilter` (5.2 spotlight) | [HTML](day24.html) |   |
 | 25 | Is this a map? | Draw It From Memory | Geometry intersection and area; `projectExecute()`, `areaExecute()` (5.2) | [HTML](day25.html) | [Play](https://map-from-memory.netlify.app/) |
-| 26 | Water | The Disappearing Sea | Standalone `arcgis-time-bar` component (5.2), satellite image switching | [HTML](day26.html) |   |
+| 26 | Water | The Disappearing Sea | Standalone `arcgis-time-bar` component (5.2), satellite image switching | [HTML](day26.html) | [Try the app](https://app.netlify.com/projects/the-disappearing-sea/)  |
 | 27 | New tool | The Billion People Challenge | Selection Toolbar and Selection List components (5.2) | [HTML](day27.html) | [Play](https://billion-people-challenge.netlify.app/) |
 | 28 | Senses: Feeling | Postmarked | `FeatureFilter` support in `FeatureLayerView.highlight()` (5.2) | [HTML](day28.html) |   |
-| 29 | Raster | Soundings | Raster cell exploration and elevation profiles with a 5.2 map explorer | [HTML](day29.html) |   |
-| 30 | Pen & paper | The Last Line Is Yours | `SketchLayer` (beta), Sketch component and printable map output (5.2) | [HTML](day30.html) |   |
+| 29 | Raster | Soundings | Raster cell exploration and elevation profiles with a 5.2 map explorer | [HTML](day29.html) | [Try the app](https://app.netlify.com/projects/raster-quest/)  |
+| 30 | Pen & paper | The Last Line Is Yours | `SketchLayer` (beta), Sketch component and printable map output (5.2) | [HTML](day30.html) | [Try the app](https://app.netlify.com/projects/map-to-paper/)  |
 
 ## 📸 Map gallery
 
