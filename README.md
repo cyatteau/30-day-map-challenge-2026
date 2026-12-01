@@ -67,9 +67,9 @@ The SDK column identifies the API, component or development technique explored; 
 <!--
 | Day 05: Seeing the Light | Day 13: Draw Your Connections | Day 17: After Dark, the Web Glows |
 | :---: | :---: | :---: |
-| ![Sunlight and shadow duration](screenshots/day05.png) | ![Interactive connection drawing](screenshots/day13.png) | ![Illuminated 3D scene](screenshots/day17.png) |
+| ![Sunlight and shadow duration](GIFs/day05.gif) | ![Interactive connection drawing](GIFs/day13.gif) | ![Illuminated 3D scene](GIFs/day17.gif) |
 | Day 20: Hex Appeal | Day 25: Draw It From Memory | Day 29: Soundings |
-| ![Noise reports aggregated into hexagons](screenshots/day20.png) | ![Geographic drawing game](screenshots/day25.png) | ![Raster elevation game](screenshots/day29.png) |
+| ![Noise reports aggregated into hexagons](GIFs/day20.gif) | ![Geographic drawing game](GIFs/day25.gif) | ![Raster elevation game](GIFs/day29.gif) |
 -->
 
 ## 🧰 Explore by developer topic
