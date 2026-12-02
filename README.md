@@ -12,15 +12,6 @@ For the 2026 [#30DayMapChallenge](https://30daymapchallenge.com/), I explored a 
 
 The project started with SDK 5.1 and incorporated 5.2 during the challenge, with an emphasis on map components, recent SDK capabilities and creative, reusable web mapping examples.
 
-## 🎮 Play the maps
-
-Want to try an experiment without setting up a developer account or editing code? Start with these hosted games:
-
-| Experiment | What to do | Play |
-| --- | --- | --- |
-| Day 25: Draw It From Memory | Draw a geographic shape from memory and see how closely it matches the original. | [Play the game](https://map-from-memory.netlify.app/) |
-| Day 27: The Billion People Challenge | Select geographic features to take on a population-based mapping challenge. | [Play the game](https://billion-people-challenge.netlify.app/) |
-
 ## 📅 All 30 experiments
 
 Days 1–22 were originally shared on CodePen. Beginning on Day 23, I moved the growing project to GitHub. Some later experiments are standalone experiences rather than cumulative versions of the application.
@@ -84,6 +75,15 @@ The SDK column identifies the API, component or development technique explored; 
 | Raster exploration | Day 29 |
 | Sketching and printable maps | Days 12, 30 |
 | Gamification | Days 25, 27, 29 |
+
+## 🎮 Play the maps
+
+Want to try an experiment without setting up a developer account or editing code? Start with these hosted games:
+
+| Experiment | What to do | Play |
+| --- | --- | --- |
+| Day 25: Draw It From Memory | Draw a geographic shape from memory and see how closely it matches the original. | [Play the game](https://map-from-memory.netlify.app/) |
+| Day 27: The Billion People Challenge | Select geographic features to take on a population-based mapping challenge. | [Play the game](https://billion-people-challenge.netlify.app/) |
 
 ## 🛠️ Built with
 
